@@ -10,7 +10,8 @@
     "e2e:human-race": "node e2e/human-race.mjs",
     "rl3:train": "tsx --tsconfig ../../scripts/tsconfig.racing.json scripts/rl3-bench.mts train",
     "rl3:eval": "tsx --tsconfig ../../scripts/tsconfig.racing.json scripts/rl3-bench.mts eval",
-    "rl3:manifest": "tsx --tsconfig ../../scripts/tsconfig.racing.json scripts/rl3-bench.mts manifest"
+    "rl3:manifest": "tsx --tsconfig ../../scripts/tsconfig.racing.json scripts/rl3-bench.mts manifest",
+    "typecheck:rl3": "tsc -p tsconfig.rl3.json"
   },
   "dependencies": {
     "@ignitionai/backend-tfjs": "workspace:*",

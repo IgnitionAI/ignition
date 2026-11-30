@@ -41,6 +41,8 @@ const { values, positionals } = parseArgs({
   options: { seed: { type: 'string' }, steps: { type: 'string' }, out: { type: 'string' } },
 });
 const command = positionals[0];
+// `pnpm run x -- --seed 11` would turn the options into positionals: refuse instead of running every seed.
+if (positionals.length > 1) throw new Error(`unexpected arguments: ${positionals.slice(1).join(' ')} (pass options without --)`);
 const experiment = JSON.parse(readFileSync(join(repoRoot, DECLARED), 'utf8')) as Rl3Experiment;
 const outRoot = values.out ?? join(repoRoot, OUT_DIR);
 const steps = values.steps ? Number(values.steps) : undefined;

@@ -76,7 +76,7 @@ const endSymbol = (end: Rl3EndReason) => (end === 'success' ? '●' : end === 'o
 
 type State = { status: 'loading' } | { status: 'done'; result: Rl3LoadResult };
 
-export default function Rl3App({ initial }: { initial?: Rl3LoadResult } = {}) {
+export default function Rl3App({ initial }: { initial?: Rl3LoadResult }) {
   const lang = useLanguage();
   const width = useWidth();
   const narrow = width < NARROW;

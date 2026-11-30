@@ -44,3 +44,24 @@ Browser CPU V3 verification: a newly trained Double DQN seed 11 checkpoint (`dri
 The training interface guides users through Train → Test → Save → Race with one primary action at each step. Technical configuration and individual evaluation results stay in expandable details. The 3D view is explicitly labelled as a session snapshot, not continuous racing. Saving carries the exact checkpoint into the garage; switching to player mode preserves that opponent.
 
 Interactive races now use **ghost mode** (`circuit-race-v2-ghost-v1`): cars cannot push or slow each other; rail collisions, off-road penalties and rescue still apply. This includes AI races and player opponents. Existing checkpoints can race in this mode, while their recorded training/evaluation scores remain explicitly labelled as contact-mode results. The default training/evaluation simulation keeps its original contact rules so those protocols are not silently changed.
+
+
+## RL 3: same frozen policy, training circuit vs unseen circuit
+
+`generalisation.html` (on the website: `/demos/car-circuit/generalisation.html`, FR/EN) compares one frozen DQN policy per seed on the two circuits of `circuit-evaluation-v1` (`src/evaluation.ts`, unchanged): training circuit 10/4/2, unseen test circuit 6/6/2, starts 0/16/32, 1,500 steps, 3 laps.
+
+The budget, network, hyperparameters and seeds (11, 29, 47) are declared in `rl3-generalisation-experiment.json`, committed before the runs. Training uses the training circuit only; the evaluated policy is the network at the end of the budget, with no checkpoint selection. Evaluation runs in a new process on the saved weights; their sha256 is checked before and after, and against the training process.
+
+Raw logs live in `src/public/rl3-generalisation/` (not under `evidence/`): `seed-<n>/train-episodes.jsonl` (one line per training episode), `seed-<n>/eval-episodes.jsonl` (one line per evaluation episode: seed, policy, circuit, start, endReason, laps, transitions), the raw `evaluateCircuit` reports, per-step car positions (`trajectories.json`), both checkpoints, `summary.json`, and `manifest.json` with the sha256 of every file. The page recomputes every number from the JSONL logs and shows no comparison if a log is missing or the protocol or policy differs.
+
+Reproduce from the repository root (about 35 minutes with three seeds in parallel on 8 CPU cores, tfjs CPU backend):
+
+```
+pnpm install --frozen-lockfile
+pnpm --filter demo-car-circuit rl3:train --seed 11   # likewise 29 and 47
+pnpm --filter demo-car-circuit rl3:eval
+pnpm --filter demo-car-circuit rl3:manifest
+pnpm exec vitest run packages/demo-car-circuit/test/rl3-generalisation.test.ts
+```
+
+Native and browser CPU backends may produce different trained weights; the published numbers are those of the committed logs.
