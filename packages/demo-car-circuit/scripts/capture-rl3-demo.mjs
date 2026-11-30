@@ -1,6 +1,6 @@
 /**
  * Playwright captures and DOM checks of the RL 3 page (training circuit vs unseen circuit).
- * Usage: RL3_URL=http://127.0.0.1:4175/generalisation.html node scripts/capture-rl3-demo.mjs <outDir>
+^ * Usage: [CHROMIUM_PATH=/path/to/chrome] RL3_URL=http://127.0.0.1:4175/generalisation.html node scripts/capture-rl3-demo.mjs <outDir>
  * Optional RL3_ERROR_CASES='[{"name":"missing","manifest":"/rl3-test/missing/manifest.json"}]'
  * Writes PNG captures and checks.json into <outDir> (default .scratch/rl3-captures).
  */
@@ -14,7 +14,7 @@ const output = process.argv[2] || join(here, '../../../.scratch/rl3-captures');
 mkdirSync(output, { recursive: true });
 const url = process.env.RL3_URL || 'http://127.0.0.1:4175/generalisation.html';
 const errorCases = JSON.parse(process.env.RL3_ERROR_CASES || '[]');
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
 const report = { url, views: [], errorCases: [], pageErrors: [], consoleErrors: [] };
 
 async function measure(page) {

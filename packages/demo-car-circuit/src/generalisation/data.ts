@@ -107,7 +107,9 @@ async function fetchText(url: string, fetchImpl: typeof fetch): Promise<string> 
     throw new Rl3MissingError(url);
   }
   const text = response.ok ? await response.text() : '';
-  if (!response.ok || text.trimStart().startsWith('<')) throw new Rl3MissingError(url, response.status);
+  if (!response.ok) throw new Rl3MissingError(url, response.status);
+  // A static host may answer 200 with its HTML fallback page: the log is still missing.
+  if (text.trimStart().startsWith('<')) throw new Rl3MissingError(url);
   return text;
 }
 

@@ -417,7 +417,7 @@ function SideBySide({ data, seed, start, select, narrow, width, lang }: {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: narrow ? 8 : 16 }}>
             {RL3_CIRCUITS.map((circuit) => (
               <div key={circuit} data-testid={`rl3-panel-${circuit}`} style={{ ...panel, borderTop: `3px solid ${HUE[circuit]}` }}>
-                <h3 style={{ ...h2, fontSize: narrow ? 14 : 16 }}>
+                <h3 style={{ ...h2, fontSize: narrow ? 14 : 16, minHeight: narrow ? '2.6em' : undefined }}>
                   <Swatch circuit={circuit} /> {t(`rl3.circuit.${circuit}`)}
                 </h3>
                 <TrackSvg
@@ -565,6 +565,17 @@ export function tableModel(trained: PolicyResult) {
   };
 }
 
+function CardHeader() {
+  return (
+    <div style={{ ...cardRow, color: MUTED }} aria-hidden="true">
+      <span />
+      <span style={cardNum}><Swatch circuit="training" /></span>
+      <span style={cardNum}><Swatch circuit="test" /></span>
+      <span style={cardNum}>±</span>
+    </div>
+  );
+}
+
 function SeedTable({ trained, narrow, lang }: { trained: PolicyResult; narrow: boolean; lang: Language }) {
   const model = tableModel(trained);
   const frac = (c: CircuitCounts, m: Metric) => `${c[m]} / ${maxOf(c, m)}`;
@@ -580,29 +591,31 @@ function SeedTable({ trained, narrow, lang }: { trained: PolicyResult; narrow: b
           {model.per.map((p) => (
             <div key={p.seed} style={panel} data-testid={`rl3-card-${p.seed}`}>
               <div style={{ marginBottom: 4 }}>{t('rl3.control.seed', { seed: p.seed })}</div>
+              <CardHeader />
               {METRICS.map((m) => (
-                <div key={m} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto auto', gap: 8, fontSize: 14 }}>
+                <div key={m} style={cardRow}>
                   <span style={{ color: MUTED }}>{t(`rl3.table.${METRIC_KEY[m]}`)}</span>
-                  <span style={{ color: HUE.training }}>{frac(p.training, m)}</span>
-                  <span style={{ color: HUE.test }}>{frac(p.test, m)}</span>
-                  <span>{formatSignedInt(p.gap[m])}</span>
+                  <span style={cardNum}>{frac(p.training, m)}</span>
+                  <span style={cardNum}>{frac(p.test, m)}</span>
+                  <span style={cardNum}>{formatSignedInt(p.gap[m])}</span>
                 </div>
               ))}
             </div>
           ))}
           <div style={panel}>
             <div style={{ marginBottom: 4 }}>{t('rl3.table.total')}</div>
+            <CardHeader />
             {METRICS.map((m) => (
-              <div key={m} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto auto', gap: 8, fontSize: 14 }}>
+              <div key={m} style={cardRow}>
                 <span style={{ color: MUTED }}>{t(`rl3.table.${METRIC_KEY[m]}`)}</span>
-                <span style={{ color: HUE.training }}>{frac(model.total.training, m)}</span>
-                <span style={{ color: HUE.test }}>{frac(model.total.test, m)}</span>
-                <span>{formatSignedInt(model.totalGap[m])}</span>
+                <span style={cardNum}>{frac(model.total.training, m)}</span>
+                <span style={cardNum}>{frac(model.total.test, m)}</span>
+                <span style={cardNum}>{formatSignedInt(model.totalGap[m])}</span>
               </div>
             ))}
           </div>
           <p style={{ color: MUTED, fontSize: 14, margin: 0 }}>
-            <Swatch circuit="training" />{t('rl3.circuit.training')} · <Swatch circuit="test" />{t('rl3.circuit.test')} · {t('rl3.table.gap')}
+            <Swatch circuit="training" />{t('rl3.circuit.training')} · <Swatch circuit="test" />{t('rl3.circuit.test')} · ± {t('rl3.table.gap')}
           </p>
         </div>
       </section>
@@ -723,6 +736,8 @@ const cell: CSSProperties = {
   border: `1px solid ${BORDER}`, borderRadius: 6, cursor: 'pointer', font: 'inherit', fontSize: 14,
   textAlign: 'left', fontVariantNumeric: 'tabular-nums', lineHeight: 1.4,
 };
+const cardRow: CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 52px 52px 32px', gap: 8, fontSize: 14 };
+const cardNum: CSSProperties = { textAlign: 'right', fontVariantNumeric: 'tabular-nums' };
 const alertBox: CSSProperties = { border: '1px solid #64748b', borderRadius: 8, padding: 16, color: TEXT };
 const th: CSSProperties = { textAlign: 'left', padding: '6px 8px', fontWeight: 400, color: MUTED, borderBottom: `1px solid ${BORDER}` };
 const td: CSSProperties = { padding: '6px 8px', color: TEXT };
