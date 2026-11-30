@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "vite build",
     "test": "vitest run",
-    "e2e:human-race": "node e2e/human-race.mjs"
+    "e2e:human-race": "node e2e/human-race.mjs",
+    "rl3:train": "tsx --tsconfig ../../scripts/tsconfig.racing.json scripts/rl3-bench.mts train",
+    "rl3:eval": "tsx --tsconfig ../../scripts/tsconfig.racing.json scripts/rl3-bench.mts eval",
+    "rl3:manifest": "tsx --tsconfig ../../scripts/tsconfig.racing.json scripts/rl3-bench.mts manifest"
   },
   "dependencies": {
     "@ignitionai/backend-tfjs": "workspace:*",
@@ -29,6 +32,7 @@
     "typescript": "~5.7.2",
     "vite": "^6.3.1",
     "playwright": "^1.56.1",
-    "vitest": "^3.1.1"
+    "vitest": "^3.1.1",
+    "tsx": "^4.19.3"
   }
 }

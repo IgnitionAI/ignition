@@ -1,0 +1,62 @@
+{
+  "experiment": "rl3-generalisation",
+  "declaredBeforeExecution": true,
+  "declaredAt": "2026-11-30T09:04:15Z",
+  "note": "Budget, network, hyperparameters and seeds are frozen before the training command that produces src/public/rl3-generalisation/. All three seeds use exactly the same values; only the seed changes. Results must come from the raw JSONL logs; numbers are not edited after the run.",
+  "gitBase": "cb9e04c",
+  "protocolId": "circuit-evaluation-v1",
+  "protocolRule": "circuit-evaluation-v1 (src/evaluation.ts) is used unchanged: training circuit 10/4/2, test circuit 6/6/2, starts 0/16/32, 1500 steps, 3 laps, greedy actions only. The test circuit is never built during training.",
+  "seeds": [
+    11,
+    29,
+    47
+  ],
+  "algorithm": "dqn",
+  "algorithmChoice": "DQN (DQNAgent, doubleQ false), the baseline of RL 2: seeded weights, seeded exploration and replay sampling, discrete actions (CircuitEnv has 3), and the frozen-weights checks of RL 2 (save, reload in a new process, compare). The RL 1 PPO set-up was written for the 1-D task and has no per-seed replay determinism check in this package.",
+  "training": {
+    "circuit": "training",
+    "startWaypoints": "uniform",
+    "startSeedRule": "new start waypoint at every training episode, uniform over 0..63, drawn from mulberry32(seed * 7919 + 13)",
+    "maxStepsPerEpisode": 1500,
+    "targetLaps": 3
+  },
+  "budget": {
+    "envStepsPerRun": 100000,
+    "unit": "environment steps through IgnitionEnv.step() (one train() call per step once the replay holds a batch). An episode still running when the budget ends is not logged as an episode; its length is in run.json partialEpisodeAtBudget.",
+    "choice": "Measured before declaring, on scratch seeds outside the declared ones (seed 1 and seed 2, outputs discarded): about 6 ms per env step on this machine (tfjs cpu backend, node v22). A 60000-step probe on seed 1 completed its first 3-lap training episode near step 16700 and 59 of its last 100 training episodes; only training-circuit episodes were looked at, the probe was never evaluated on the test circuit. 100000 steps is about 10 minutes per seed, 3 seeds run in parallel.",
+    "checkpointSelection": "none: the evaluated policy is the network after exactly envStepsPerRun steps"
+  },
+  "agent": {
+    "class": "DQNAgent (packages/backend-tfjs/src/agents/dqn.ts)",
+    "inputSize": 5,
+    "actionSize": 3,
+    "hiddenLayers": [
+      64,
+      64
+    ],
+    "lr": 0.0005,
+    "gamma": 0.99,
+    "epsilon": 1.0,
+    "epsilonDecay": 0.99992,
+    "minEpsilon": 0.05,
+    "batchSize": 32,
+    "memorySize": 50000,
+    "targetUpdateFrequency": 1000,
+    "backend": "cpu",
+    "doubleQ": false
+  },
+  "agentNotes": {
+    "epsilonSchedule": "epsilon multiplied by epsilonDecay after each train() call: 0.05 is reached after about 37400 train calls (37 % of the budget)",
+    "targetUpdateUnit": "train() calls (hard copy of the online weights)",
+    "optimizer": "adam, mean squared error, 1 epoch per train() call, shuffle off (seeded)"
+  },
+  "evaluation": {
+    "policies": [
+      "trained",
+      "untrained"
+    ],
+    "untrainedReference": "the same seeded network before any training step, evaluated with the same protocol, as a reference only",
+    "process": "new process: weights reloaded from trained/ and untrained/, sha256 of the weights compared before and after evaluation and with the training process",
+    "trajectories": "x, y of the car at every step, recorded by a second deterministic drive of the same frozen policy and checked against the protocol episode (endReason, transitions, laps)"
+  }
+}
