@@ -1,0 +1,56 @@
+{
+  "seed": 47,
+  "algorithm": "dqn",
+  "agentConfig": {
+    "inputSize": 5,
+    "actionSize": 3,
+    "hiddenLayers": [
+      64,
+      64
+    ],
+    "lr": 0.0005,
+    "gamma": 0.99,
+    "epsilon": 1,
+    "epsilonDecay": 0.99992,
+    "minEpsilon": 0.05,
+    "batchSize": 32,
+    "memorySize": 50000,
+    "targetUpdateFrequency": 1000,
+    "backend": "cpu",
+    "doubleQ": false,
+    "seed": 47
+  },
+  "envSteps": 100000,
+  "declaredEnvSteps": 100000,
+  "episodes": 263,
+  "partialEpisodeAtBudget": {
+    "start": 6,
+    "transitions": 142,
+    "laps": 0,
+    "return": 222.59862162605407
+  },
+  "trainingEndReasons": {
+    "success": 115,
+    "offTrack": 148,
+    "timeLimit": 0
+  },
+  "last100": {
+    "episodes": 100,
+    "success": 92,
+    "meanLaps": 2.84
+  },
+  "weightsSha256": {
+    "untrained": "e12adc28035effdb5a2c43899725829dbe0cefc09dab8fbc305e0b81abac4058",
+    "trained": "51f603c353536295a62ce050232cb9f3f8083743990402ae558c3e29eec0ecac"
+  },
+  "startedAt": "2026-11-30T09:04:26.507Z",
+  "finishedAt": "2026-11-30T09:14:12.620Z",
+  "durationMs": 586109.099703,
+  "msPerEnvStep": 5.861090997030001,
+  "gitSha": "113b66f96a2860847429811175c75bcfd03142cc",
+  "gitDirtyAtRunTime": true,
+  "nodeVersion": "v22.23.4",
+  "platform": "linux-x64",
+  "tfjsVersion": "4.22.0",
+  "tfjsBackend": "cpu"
+}

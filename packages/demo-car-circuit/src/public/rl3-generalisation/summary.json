@@ -1,0 +1,238 @@
+{
+  "protocolId": "circuit-evaluation-v1",
+  "source": "seed-<n>/eval-episodes.jsonl",
+  "trained": {
+    "mean": {
+      "trainingSuccessRate": 1,
+      "testSuccessRate": 1,
+      "successGap": 0,
+      "trainingLapRate": 1,
+      "testLapRate": 1,
+      "lapGap": 0
+    },
+    "totals": {
+      "training": {
+        "episodes": 9,
+        "successes": 9,
+        "offTrack": 0,
+        "truncated": 0,
+        "laps": 27,
+        "maxLaps": 27,
+        "transitions": 7673,
+        "successRate": 1,
+        "lapRate": 1
+      },
+      "test": {
+        "episodes": 9,
+        "successes": 9,
+        "offTrack": 0,
+        "truncated": 0,
+        "laps": 27,
+        "maxLaps": 27,
+        "transitions": 8415,
+        "successRate": 1,
+        "lapRate": 1
+      }
+    },
+    "seeds": [
+      {
+        "seed": 11,
+        "training": {
+          "episodes": 3,
+          "successes": 3,
+          "offTrack": 0,
+          "truncated": 0,
+          "laps": 9,
+          "maxLaps": 9,
+          "transitions": 3012,
+          "successRate": 1,
+          "lapRate": 1
+        },
+        "test": {
+          "episodes": 3,
+          "successes": 3,
+          "offTrack": 0,
+          "truncated": 0,
+          "laps": 9,
+          "maxLaps": 9,
+          "transitions": 3270,
+          "successRate": 1,
+          "lapRate": 1
+        },
+        "successGap": 0,
+        "lapGap": 0
+      },
+      {
+        "seed": 29,
+        "training": {
+          "episodes": 3,
+          "successes": 3,
+          "offTrack": 0,
+          "truncated": 0,
+          "laps": 9,
+          "maxLaps": 9,
+          "transitions": 2539,
+          "successRate": 1,
+          "lapRate": 1
+        },
+        "test": {
+          "episodes": 3,
+          "successes": 3,
+          "offTrack": 0,
+          "truncated": 0,
+          "laps": 9,
+          "maxLaps": 9,
+          "transitions": 2781,
+          "successRate": 1,
+          "lapRate": 1
+        },
+        "successGap": 0,
+        "lapGap": 0
+      },
+      {
+        "seed": 47,
+        "training": {
+          "episodes": 3,
+          "successes": 3,
+          "offTrack": 0,
+          "truncated": 0,
+          "laps": 9,
+          "maxLaps": 9,
+          "transitions": 2122,
+          "successRate": 1,
+          "lapRate": 1
+        },
+        "test": {
+          "episodes": 3,
+          "successes": 3,
+          "offTrack": 0,
+          "truncated": 0,
+          "laps": 9,
+          "maxLaps": 9,
+          "transitions": 2364,
+          "successRate": 1,
+          "lapRate": 1
+        },
+        "successGap": 0,
+        "lapGap": 0
+      }
+    ]
+  },
+  "untrained": {
+    "mean": {
+      "trainingSuccessRate": 0,
+      "testSuccessRate": 0,
+      "successGap": 0,
+      "trainingLapRate": 0,
+      "testLapRate": 0,
+      "lapGap": 0
+    },
+    "totals": {
+      "training": {
+        "episodes": 9,
+        "successes": 0,
+        "offTrack": 9,
+        "truncated": 0,
+        "laps": 0,
+        "maxLaps": 27,
+        "transitions": 353,
+        "successRate": 0,
+        "lapRate": 0
+      },
+      "test": {
+        "episodes": 9,
+        "successes": 0,
+        "offTrack": 9,
+        "truncated": 0,
+        "laps": 0,
+        "maxLaps": 27,
+        "transitions": 318,
+        "successRate": 0,
+        "lapRate": 0
+      }
+    },
+    "seeds": [
+      {
+        "seed": 11,
+        "training": {
+          "episodes": 3,
+          "successes": 0,
+          "offTrack": 3,
+          "truncated": 0,
+          "laps": 0,
+          "maxLaps": 9,
+          "transitions": 64,
+          "successRate": 0,
+          "lapRate": 0
+        },
+        "test": {
+          "episodes": 3,
+          "successes": 0,
+          "offTrack": 3,
+          "truncated": 0,
+          "laps": 0,
+          "maxLaps": 9,
+          "transitions": 62,
+          "successRate": 0,
+          "lapRate": 0
+        },
+        "successGap": 0,
+        "lapGap": 0
+      },
+      {
+        "seed": 29,
+        "training": {
+          "episodes": 3,
+          "successes": 0,
+          "offTrack": 3,
+          "truncated": 0,
+          "laps": 0,
+          "maxLaps": 9,
+          "transitions": 150,
+          "successRate": 0,
+          "lapRate": 0
+        },
+        "test": {
+          "episodes": 3,
+          "successes": 0,
+          "offTrack": 3,
+          "truncated": 0,
+          "laps": 0,
+          "maxLaps": 9,
+          "transitions": 136,
+          "successRate": 0,
+          "lapRate": 0
+        },
+        "successGap": 0,
+        "lapGap": 0
+      },
+      {
+        "seed": 47,
+        "training": {
+          "episodes": 3,
+          "successes": 0,
+          "offTrack": 3,
+          "truncated": 0,
+          "laps": 0,
+          "maxLaps": 9,
+          "transitions": 139,
+          "successRate": 0,
+          "lapRate": 0
+        },
+        "test": {
+          "episodes": 3,
+          "successes": 0,
+          "offTrack": 3,
+          "truncated": 0,
+          "laps": 0,
+          "maxLaps": 9,
+          "transitions": 120,
+          "successRate": 0,
+          "lapRate": 0
+        },
+        "successGap": 0,
+        "lapGap": 0
+      }
+    ]
+  }
+}
