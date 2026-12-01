@@ -248,9 +248,9 @@ function TrackSvg({ circuit, traj, step, start, px, seed }: { circuit: Rl3Circui
   return (
     <svg
       data-testid={`rl3-svg-${circuit}`}
-      viewBox="-12 -9 24 18"
+      viewBox="-12 -10 24 20"
       width="100%"
-      style={{ display: 'block', maxWidth: 612, aspectRatio: '4 / 3' }}
+      style={{ display: 'block', maxWidth: 612, aspectRatio: '6 / 5' }}
       role="img"
       aria-label={t('rl3.svgLabel', { circuit: t(`rl3.circuit.${circuit}`), seed, start })}
     >

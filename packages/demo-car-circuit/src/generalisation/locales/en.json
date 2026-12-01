@@ -3,7 +3,7 @@
   "rl3": {
     "title": "IgnitionAI — RL 3: known circuit vs unseen circuit",
     "heading": "Same frozen policy, known circuit vs unseen circuit",
-    "subtitle": "SHA {sha} · protocol {protocolId} · seeds {seeds}",
+    "subtitle": "training SHA {sha} · protocol {protocolId} · seeds {seeds}",
     "absent": "—",
     "protocol": {
       "title": "Evaluation protocol",
@@ -61,7 +61,7 @@
     },
     "reading": "On the training circuit, {a} of {n} episodes complete 3 laps; on the unseen circuit, {b} of {n}.",
     "readingLaps": "Completed laps: {la} of {ln} on the training circuit, {lb} of {ln} on the unseen circuit.",
-    "readingScope": "These figures come from this SHA's logs; they say nothing about other circuits.",
+    "readingScope": "Both circuits are ovals of the same family (two straights and two half-circles, different dimensions). Per circuit: 3 seeds × 3 starts, i.e. 9 episodes, a small sample. These figures come from this training SHA's logs; they say nothing about other circuit shapes.",
     "tutorialLink": "Read the tutorial: the gap between known and unseen circuits",
     "loading": "Loading logs…",
     "error": {

@@ -3,7 +3,7 @@
   "rl3": {
     "title": "IgnitionAI — RL 3 : circuit connu contre circuit inédit",
     "heading": "Même politique figée, circuit connu contre circuit inédit",
-    "subtitle": "SHA {sha} · protocole {protocolId} · graines {seeds}",
+    "subtitle": "SHA d'entraînement {sha} · protocole {protocolId} · graines {seeds}",
     "absent": "—",
     "protocol": {
       "title": "Protocole d'évaluation",
@@ -61,7 +61,7 @@
     },
     "reading": "Sur le circuit d'entraînement, {a} épisodes sur {n} bouclent 3 tours ; sur le circuit inédit, {b} sur {n}.",
     "readingLaps": "Tours finis : {la} sur {ln} sur le circuit d'entraînement, {lb} sur {ln} sur le circuit inédit.",
-    "readingScope": "Ces chiffres viennent des journaux de ce SHA ; ils ne disent rien d'autres circuits.",
+    "readingScope": "Les deux circuits sont deux ovales de la même famille (deux lignes droites et deux demi-cercles, dimensions différentes). Par circuit : 3 graines × 3 départs, soit 9 épisodes, un petit échantillon. Ces chiffres viennent des journaux de ce SHA d'entraînement ; ils ne disent rien d'autres formes de circuit.",
     "tutorialLink": "Lire le tuto : l'écart entre circuit connu et circuit inédit",
     "loading": "Chargement des journaux…",
     "error": {
