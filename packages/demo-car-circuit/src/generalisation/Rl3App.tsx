@@ -230,13 +230,109 @@ function splitLaps(traj: Trajectory, upTo: number): [number, number][][] {
   return parts;
 }
 
-const lapStyle = (lap: number): { opacity: number; dash?: string } =>
+export const lapStyle = (lap: number): { opacity: number; dash?: string } =>
   // Lap 1 solid, lap 2 faded, lap 3 dashed (index 0 = lap 1).
   lap === 1 ? { opacity: 0.55 } : lap === 2 ? { opacity: 1, dash: '6 3' } : { opacity: 1 };
 
-function TrackSvg({ circuit, traj, step, start, px, seed }: { circuit: Rl3Circuit; traj: Trajectory | null; step: number; start: number; px: number; seed: number }) {
+// The three laps follow almost the same path: each one is drawn only inside its own
+// vertical bands (3 phases), so that none of them hides another.
+const VIEW_X = -12;
+const VIEW_Y = -10;
+const VIEW_W = 24;
+const VIEW_H = 20;
+export const LAP_PHASES = 3;
+
+/** Band width in screen pixels: 8 px from 720 px of viewport, 6 px below. */
+export const lapBandPx = (viewportWidth: number) => (viewportWidth >= NARROW ? 8 : 6);
+
+/**
+ * Vertical bands of the viewBox for each lap (index 0 = lap 1), in viewBox units.
+ * Band i spans the screen pixels [i·bandPx − offsetPx, (i+1)·bandPx − offsetPx] from the left
+ * edge of the SVG (cut to the viewBox), and belongs to lap (i mod 3) + 1.
+ */
+export function lapBands(renderedPx: number, bandPx: number, offsetPx = 0): { x: number; width: number; index: number }[][] {
+  const unitsPerPx = VIEW_W / Math.max(1, renderedPx);
+  const bands: { x: number; width: number; index: number }[][] = Array.from({ length: LAP_PHASES }, () => []);
+  for (let i = 0; (i * bandPx - offsetPx) * unitsPerPx < VIEW_W - 1e-9; i++) {
+    const from = Math.max(VIEW_X, VIEW_X + (i * bandPx - offsetPx) * unitsPerPx);
+    const to = Math.min(VIEW_X + VIEW_W, VIEW_X + ((i + 1) * bandPx - offsetPx) * unitsPerPx);
+    if (to - from > 1e-9) bands[i % LAP_PHASES].push({ x: from, width: to - from, index: i });
+  }
+  return bands;
+}
+
+/** Share of ink kept by each lap style: the 6 3 dashes keep 6 px out of 9. */
+export const LAP_INK = [1, 1, 6 / 9];
+
+/**
+ * Length of each lap drawn inside its own bands, weighted by the ink of its style
+ * (index 0 = lap 1), for a band origin shifted by offsetPx.
+ */
+export function lapVisibleLengths(laps: [number, number][][], renderedPx: number, bandPx: number, offsetPx: number): number[] {
+  const pxPerUnit = Math.max(1, renderedPx) / VIEW_W;
+  return laps.slice(0, LAP_PHASES).map((pts, lap) => {
+    let length = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1];
+      const [x1, y1] = pts[i];
+      const pieces = 4;
+      const piece = Math.hypot(x1 - x0, y1 - y0) / pieces;
+      for (let j = 0; j < pieces; j++) {
+        const x = x0 + ((j + 0.5) / pieces) * (x1 - x0);
+        const band = Math.floor(((x - VIEW_X) * pxPerUnit + offsetPx) / bandPx);
+        if (((band % LAP_PHASES) + LAP_PHASES) % LAP_PHASES === lap) length += piece;
+      }
+    }
+    return length * LAP_INK[lap];
+  });
+}
+
+/**
+ * Band origin (0 … 3·bandPx − 1 screen pixels) that gives the laps the most even visible
+ * share: the laps follow almost the same path, so which phase falls on the long straights
+ * and on the vertical ends of the curves matters, and the dashed lap keeps less ink.
+ */
+export function balancedBandOffset(laps: [number, number][][], renderedPx: number, bandPx: number): number {
+  const present = Math.min(laps.length, LAP_PHASES);
+  if (present < 2) return 0;
+  let best = 0;
+  let bestScore = -Infinity;
+  for (let offset = 0; offset < LAP_PHASES * bandPx; offset++) {
+    const lengths = lapVisibleLengths(laps, renderedPx, bandPx, offset).slice(0, present);
+    const total = lengths.reduce((a, b) => a + b, 0);
+    const score = total > 0 ? Math.min(...lengths) / total : 0;
+    if (score > bestScore + 1e-12) { best = offset; bestScore = score; }
+  }
+  return best;
+}
+
+/** Rendered width of the SVG in CSS pixels (estimate until the first layout). */
+function useRenderedWidth(ref: { current: SVGSVGElement | null }, estimate: number): number {
+  const [measured, setMeasured] = useState<number | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => { const w = el.getBoundingClientRect().width; if (w > 0) setMeasured(w); };
+    read();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', read);
+      return () => window.removeEventListener('resize', read);
+    }
+    const observer = new ResizeObserver(read);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return measured ?? estimate;
+}
+
+function TrackSvg({ circuit, traj, step, start, px, seed, bandPx }: { circuit: Rl3Circuit; traj: Trajectory | null; step: number; start: number; px: number; seed: number; bandPx: number }) {
   const track = tracks[circuit];
   const { left, right } = useMemo(() => edges(track), [track]);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const renderedPx = useRenderedWidth(svgRef, px);
+  // Computed on the whole episode, so the bands do not move while the cars are playing.
+  const offsetPx = useMemo(() => (traj ? balancedBandOffset(splitLaps(traj, Infinity), renderedPx, bandPx) : 0), [traj, renderedPx, bandPx]);
+  const bands = useMemo(() => lapBands(renderedPx, bandPx, offsetPx), [renderedPx, bandPx, offsetPx]);
   const unit = 24 / px; // world units per screen pixel (viewBox is 24 wide)
   const hue = HUE[circuit];
   const shown = traj ? Math.min(step, traj.points.length - 1) : 0;
@@ -247,13 +343,24 @@ function TrackSvg({ circuit, traj, step, start, px, seed }: { circuit: Rl3Circui
   const top = track.waypoints[8];
   return (
     <svg
+      ref={svgRef}
       data-testid={`rl3-svg-${circuit}`}
-      viewBox="-12 -10 24 20"
+      viewBox={`${VIEW_X} ${VIEW_Y} ${VIEW_W} ${VIEW_H}`}
       width="100%"
       style={{ display: 'block', maxWidth: 612, aspectRatio: '6 / 5' }}
       role="img"
       aria-label={t('rl3.svgLabel', { circuit: t(`rl3.circuit.${circuit}`), seed, start })}
     >
+      <defs>
+        {bands.map((laps, lap) => (
+          <clipPath
+            key={lap} id={`rl3-clip-${circuit}-lap-${lap + 1}`} data-testid={`rl3-clip-${circuit}-lap-${lap + 1}`}
+            data-band-px={bandPx} data-offset-px={offsetPx} clipPathUnits="userSpaceOnUse"
+          >
+            {laps.map((b) => <rect key={b.index} data-band={b.index} x={b.x.toFixed(4)} y={VIEW_Y} width={b.width.toFixed(4)} height={VIEW_H} />)}
+          </clipPath>
+        ))}
+      </defs>
       <path d={`${pathOf(right, true)}${pathOf(left, true)}`} fill="#1e2937" fillRule="evenodd" />
       <path d={pathOf(right, true)} fill="none" stroke={EDGE} strokeWidth={1} vectorEffect="non-scaling-stroke" />
       <path d={pathOf(left, true)} fill="none" stroke={EDGE} strokeWidth={1} vectorEffect="non-scaling-stroke" />
@@ -297,6 +404,7 @@ function TrackSvg({ circuit, traj, step, start, px, seed }: { circuit: Rl3Circui
             strokeWidth={2}
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"
+            clipPath={`url(#rl3-clip-${circuit}-lap-${lap + 1})`}
           />
         );
       })}
@@ -422,15 +530,17 @@ function SideBySide({ data, seed, start, select, narrow, width, lang }: {
                 </h3>
                 <TrackSvg
                   circuit={circuit} traj={traces.bySeed[`${seed}/${circuit}/${start}`]} step={step}
-                  start={start} px={panelPx} seed={seed}
+                  start={start} px={panelPx} seed={seed} bandPx={lapBandPx(width)}
                 />
-                <StatusLine circuit={circuit} traj={traces.bySeed[`${seed}/${circuit}/${start}`]} row={rows[circuit]} step={step} playing={playing || Number.isFinite(step)} lang={lang} />
+                <StatusLine
+                  circuit={circuit} traj={traces.bySeed[`${seed}/${circuit}/${start}`]} row={rows[circuit]} step={step}
+                  playing={playing || Number.isFinite(step)} lang={lang}
+                />
               </div>
             ))}
           </div>
-          <p style={{ color: MUTED, fontSize: 14, margin: '8px 0 0' }} aria-label={t('rl3.lapLegendLabel')}>
-            {t('rl3.lapLegend')} · {t('rl3.samePolicyNote')}
-          </p>
+          <LapLegend />
+          <p data-testid="rl3-same-policy" style={{ color: MUTED, fontSize: 14, margin: '4px 0 0' }}>{t('rl3.samePolicyNote')}</p>
         </>
       ) : 'missing' in traces ? (
         <div data-testid="rl3-trace-error" role="alert" style={alertBox}>
@@ -448,6 +558,26 @@ function SideBySide({ data, seed, start, select, narrow, width, lang }: {
         </div>
       )}
     </section>
+  );
+}
+
+/** 16 px stroke sample in the style of a lap (neutral hue), drawn in front of its label. */
+function LapSample({ lap }: { lap: number }) {
+  const s = lapStyle(lap);
+  return (
+    <svg data-testid={`rl3-lap-sample-${lap + 1}`} width={16} height={8} viewBox="0 0 16 8" aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 4, overflow: 'visible' }}>
+      <path d="M0,4L16,4" stroke={MUTED} strokeWidth={2} strokeOpacity={s.opacity} strokeDasharray={s.dash} fill="none" />
+    </svg>
+  );
+}
+
+function LapLegend() {
+  return (
+    <p data-testid="rl3-lap-legend" role="group" aria-label={t('rl3.lapLegendLabel')} style={{ color: MUTED, fontSize: 14, margin: '8px 0 0', display: 'flex', flexWrap: 'wrap', gap: '4px 16px' }}>
+      {Array.from({ length: LAP_PHASES }, (_, lap) => (
+        <span key={lap} style={{ whiteSpace: 'nowrap' }}><LapSample lap={lap} />{t('rl3.lapItem', { lap: lap + 1 })}</span>
+      ))}
+    </p>
   );
 }
 

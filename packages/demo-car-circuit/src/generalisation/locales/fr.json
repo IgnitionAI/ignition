@@ -36,8 +36,8 @@
     },
     "samePolicyNote": "Même politique figée (policyId identique) dans les deux panneaux.",
     "reducedMotion": "Animation désactivée (préférence système) : les trajectoires complètes sont affichées.",
-    "lapLegend": "tour 1 · tour 2 · tour 3",
-    "lapLegendLabel": "Tours : trait plein, trait atténué, pointillé",
+    "lapItem": "tour {lap}",
+    "lapLegendLabel": "Tours : trait plein, trait atténué, pointillé, chacun dans ses bandes verticales alternées",
     "svgLabel": "{circuit}, vue de dessus, graine {seed}, départ {start}",
     "matrix": {
       "title": "Les 18 épisodes d'évaluation",

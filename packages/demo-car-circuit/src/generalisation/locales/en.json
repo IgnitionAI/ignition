@@ -36,8 +36,8 @@
     },
     "samePolicyNote": "Same frozen policy (identical policyId) in both panels.",
     "reducedMotion": "Animation off (system preference): the full trajectories are shown.",
-    "lapLegend": "lap 1 · lap 2 · lap 3",
-    "lapLegendLabel": "Laps: solid, faded, dashed",
+    "lapItem": "lap {lap}",
+    "lapLegendLabel": "Laps: solid, faded, dashed, each in its own alternating vertical bands",
     "svgLabel": "{circuit}, top view, seed {seed}, start {start}",
     "matrix": {
       "title": "The 18 evaluation episodes",

@@ -14,7 +14,7 @@ import { buildAgentConfig, runTraining, TrainingCircuit, type Rl3Experiment } fr
 import { parseEvalLog, summarizePolicy, summaryFile, type EvalEpisodeRow } from '../src/generalisation/results';
 import { loadRl3, type Rl3LoadResult } from '../src/generalisation/data';
 import { keysOf, LOCALES } from '../src/generalisation/i18n';
-import Rl3App, { tableModel } from '../src/generalisation/Rl3App';
+import Rl3App, { balancedBandOffset, lapBandPx, lapBands, lapStyle, lapVisibleLengths, tableModel } from '../src/generalisation/Rl3App';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pkg = join(here, '..');
@@ -167,6 +167,76 @@ describe('RL 3: reading the logs', () => {
   });
 });
 
+describe('RL 3: laps drawn in alternating vertical bands', () => {
+  it('bands are 8 px wide from 720 px of viewport, 6 px below', () => {
+    expect(lapBandPx(1280)).toBe(8);
+    expect(lapBandPx(720)).toBe(8);
+    expect(lapBandPx(719)).toBe(6);
+    expect(lapBandPx(390)).toBe(6);
+  });
+
+  it('lap k gets the bands of index ≡ k − 1 (mod 3), which tile the viewBox width without overlap', () => {
+    for (const [renderedPx, bandPx, offsetPx] of [[594, 8, 0], [594, 8, 13], [153, 6, 0], [153, 6, 17], [300, 8, 23]] as const) {
+      const bands = lapBands(renderedPx, bandPx, offsetPx);
+      expect(bands).toHaveLength(3);
+      const unitsPerPx = 24 / renderedPx;
+      bands.forEach((laps, k) => {
+        expect(laps.length).toBeGreaterThan(0);
+        for (const b of laps) {
+          expect(b.index % 3).toBe(k);
+          // Band i starts i·bandPx − offsetPx screen pixels from the left edge (cut at the edge).
+          expect(b.x).toBeCloseTo(Math.max(-12, -12 + (b.index * bandPx - offsetPx) * unitsPerPx), 9);
+          expect(b.width).toBeLessThanOrEqual(bandPx * unitsPerPx + 1e-9);
+        }
+      });
+      const all = bands.flat().sort((a, b) => a.index - b.index);
+      for (let i = 1; i < all.length; i++) {
+        expect(all[i].index).toBe(all[i - 1].index + 1);
+        expect(all[i].x).toBeCloseTo(all[i - 1].x + all[i - 1].width, 9);
+      }
+      expect(all[0].x).toBe(-12);
+      expect(all.at(-1)!.x + all.at(-1)!.width).toBeCloseTo(12, 9);
+      // Every band but the two cut at the edges is bandPx wide on screen.
+      for (const b of all.slice(1, -1)) expect(b.width / unitsPerPx).toBeCloseTo(bandPx, 9);
+    }
+  });
+
+  it('chooses the band origin that evens out what each lap shows, the dashed lap keeping 6 px of ink out of 9', () => {
+    // Three nearly identical laps of an oval (straights 10, radius 4), as in the logs.
+    const lap = (shift: number) => {
+      const pts: [number, number][] = [];
+      for (let i = 0; i <= 400; i++) {
+        const s = (i / 400) * (20 + 8 * Math.PI);
+        let p: [number, number];
+        if (s < 10) p = [-5 + s, 4];
+        else if (s < 10 + 4 * Math.PI) { const a = Math.PI / 2 - (s - 10) / 4; p = [5 + 4 * Math.cos(a), 4 * Math.sin(a)]; }
+        else if (s < 20 + 4 * Math.PI) p = [5 - (s - 10 - 4 * Math.PI), -4];
+        else { const a = -Math.PI / 2 - (s - 20 - 4 * Math.PI) / 4; p = [-5 + 4 * Math.cos(a), 4 * Math.sin(a)]; }
+        pts.push([p[0] + shift, p[1]]);
+      }
+      return pts;
+    };
+    const laps = [lap(0), lap(0.02), lap(-0.02)];
+    for (const [renderedPx, bandPx] of [[594, 8], [153, 6]] as const) {
+      const offset = balancedBandOffset(laps, renderedPx, bandPx);
+      expect(offset).toBeGreaterThanOrEqual(0);
+      expect(offset).toBeLessThan(3 * bandPx);
+      const share = (o: number) => { const l = lapVisibleLengths(laps, renderedPx, bandPx, o); const t = l[0] + l[1] + l[2]; return l.map((x) => x / t); };
+      const chosen = share(offset);
+      for (let o = 0; o < 3 * bandPx; o++) expect(Math.min(...chosen)).toBeGreaterThanOrEqual(Math.min(...share(o)) - 1e-12);
+      for (const x of chosen) expect(x).toBeGreaterThan(0.25);
+    }
+    // A single lap needs no balancing.
+    expect(balancedBandOffset([lap(0)], 594, 8)).toBe(0);
+  });
+
+  it('keeps one style per lap: solid, 0.55, dashes 6 3', () => {
+    expect(lapStyle(0)).toEqual({ opacity: 1 });
+    expect(lapStyle(1)).toEqual({ opacity: 0.55 });
+    expect(lapStyle(2)).toEqual({ opacity: 1, dash: '6 3' });
+  });
+});
+
 /** Serves src/public over a fake fetch, with optional per-URL overrides. */
 function fakeFetch(overrides: Record<string, string | null> = {}): typeof fetch {
   return (async (input: RequestInfo | URL) => {
@@ -279,6 +349,25 @@ describe.skipIf(!hasArtifacts)('RL 3: versioned artifacts', () => {
     const rows = experiment.seeds.flatMap((seed) => parseEvalLog(read(`seed-${seed}/eval-episodes.jsonl`).toString())).filter((r) => r.policy === 'trained');
     for (const r of rows) expect(html).toContain(`data-testid="rl3-cell-${r.seed}-${r.circuit}-${r.start}" data-end="${r.endReason}"`);
     expect(html).not.toMatch(/généralise|generali[sz]es/i);
+    // Each lap is clipped to its own bands; the viewBox is unchanged.
+    expect(html.match(/viewBox="-12 -10 24 20"/g)).toHaveLength(2);
+    for (const circuit of ['training', 'test']) {
+      for (const lap of [1, 2, 3]) {
+        const clip = html.split(`<clipPath id="rl3-clip-${circuit}-lap-${lap}"`)[1].split('</clipPath>')[0];
+        const indices = [...clip.matchAll(/data-band="(\d+)"/g)].map((m) => Number(m[1]));
+        expect(indices.length).toBeGreaterThan(5);
+        for (const i of indices) expect(i % 3).toBe(lap - 1);
+        const path = html.split(`data-testid="rl3-traj-${circuit}-lap-${lap}"`)[1].split('/>')[0];
+        expect(path).toContain(`clip-path="url(#rl3-clip-${circuit}-lap-${lap})"`);
+      }
+    }
+    // Lap legend: a 16 px sample in each lap's style in front of each label.
+    const legend = html.split('data-testid="rl3-lap-legend"')[1].split('</p>')[0];
+    for (const lap of [1, 2, 3]) {
+      expect(legend).toMatch(new RegExp(`data-testid="rl3-lap-sample-${lap}" width="16"[^]*?</svg>tour ${lap}`));
+    }
+    expect(legend).toContain('stroke-dasharray="6 3"');
+    expect(legend).toContain('stroke-opacity="0.55"');
   });
 
   it('shows no comparison when a log is missing, the protocol differs or the policy differs', async () => {
