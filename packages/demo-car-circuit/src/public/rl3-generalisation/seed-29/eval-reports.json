@@ -1,0 +1,266 @@
+{
+  "trained-training": {
+    "schemaVersion": 1,
+    "protocolId": "circuit-evaluation-v1",
+    "policyId": "rl3-dqn-seed-29-trained-w157c88117381",
+    "circuit": "training",
+    "protocol": {
+      "id": "circuit-evaluation-v1",
+      "circuits": {
+        "training": {
+          "straightLength": 10,
+          "radius": 4,
+          "halfWidth": 2
+        },
+        "test": {
+          "straightLength": 6,
+          "radius": 6,
+          "halfWidth": 2
+        }
+      },
+      "startWaypoints": [
+        0,
+        16,
+        32
+      ],
+      "maxSteps": 1500,
+      "targetLaps": 3,
+      "stepSeconds": 0.05
+    },
+    "episodes": [
+      {
+        "transitions": 852,
+        "completedLaps": 3,
+        "lapTimesSeconds": [
+          14.55,
+          14.15,
+          13.9
+        ],
+        "simulationSeconds": 42.6,
+        "endReason": "success",
+        "startWaypoint": 0
+      },
+      {
+        "transitions": 847,
+        "completedLaps": 3,
+        "lapTimesSeconds": [
+          14.4,
+          14.15,
+          13.8
+        ],
+        "simulationSeconds": 42.35,
+        "endReason": "success",
+        "startWaypoint": 16
+      },
+      {
+        "transitions": 840,
+        "completedLaps": 3,
+        "lapTimesSeconds": [
+          14.200000000000001,
+          13.700000000000001,
+          14.100000000000001
+        ],
+        "simulationSeconds": 42,
+        "endReason": "success",
+        "startWaypoint": 32
+      }
+    ],
+    "totalTransitions": 2539,
+    "completedLaps": 9,
+    "successfulEpisodes": 3,
+    "offTrackEpisodes": 0,
+    "truncatedEpisodes": 0
+  },
+  "trained-test": {
+    "schemaVersion": 1,
+    "protocolId": "circuit-evaluation-v1",
+    "policyId": "rl3-dqn-seed-29-trained-w157c88117381",
+    "circuit": "test",
+    "protocol": {
+      "id": "circuit-evaluation-v1",
+      "circuits": {
+        "training": {
+          "straightLength": 10,
+          "radius": 4,
+          "halfWidth": 2
+        },
+        "test": {
+          "straightLength": 6,
+          "radius": 6,
+          "halfWidth": 2
+        }
+      },
+      "startWaypoints": [
+        0,
+        16,
+        32
+      ],
+      "maxSteps": 1500,
+      "targetLaps": 3,
+      "stepSeconds": 0.05
+    },
+    "episodes": [
+      {
+        "transitions": 928,
+        "completedLaps": 3,
+        "lapTimesSeconds": [
+          15.55,
+          15.4,
+          15.450000000000001
+        ],
+        "simulationSeconds": 46.400000000000006,
+        "endReason": "success",
+        "startWaypoint": 0
+      },
+      {
+        "transitions": 929,
+        "completedLaps": 3,
+        "lapTimesSeconds": [
+          15.5,
+          15.4,
+          15.55
+        ],
+        "simulationSeconds": 46.45,
+        "endReason": "success",
+        "startWaypoint": 16
+      },
+      {
+        "transitions": 924,
+        "completedLaps": 3,
+        "lapTimesSeconds": [
+          15.4,
+          15.450000000000001,
+          15.350000000000001
+        ],
+        "simulationSeconds": 46.2,
+        "endReason": "success",
+        "startWaypoint": 32
+      }
+    ],
+    "totalTransitions": 2781,
+    "completedLaps": 9,
+    "successfulEpisodes": 3,
+    "offTrackEpisodes": 0,
+    "truncatedEpisodes": 0
+  },
+  "untrained-training": {
+    "schemaVersion": 1,
+    "protocolId": "circuit-evaluation-v1",
+    "policyId": "rl3-dqn-seed-29-untrained-wb4a7083bdf1b",
+    "circuit": "training",
+    "protocol": {
+      "id": "circuit-evaluation-v1",
+      "circuits": {
+        "training": {
+          "straightLength": 10,
+          "radius": 4,
+          "halfWidth": 2
+        },
+        "test": {
+          "straightLength": 6,
+          "radius": 6,
+          "halfWidth": 2
+        }
+      },
+      "startWaypoints": [
+        0,
+        16,
+        32
+      ],
+      "maxSteps": 1500,
+      "targetLaps": 3,
+      "stepSeconds": 0.05
+    },
+    "episodes": [
+      {
+        "transitions": 97,
+        "completedLaps": 0,
+        "lapTimesSeconds": [],
+        "simulationSeconds": 4.8500000000000005,
+        "endReason": "off-track",
+        "startWaypoint": 0
+      },
+      {
+        "transitions": 33,
+        "completedLaps": 0,
+        "lapTimesSeconds": [],
+        "simulationSeconds": 1.6500000000000001,
+        "endReason": "off-track",
+        "startWaypoint": 16
+      },
+      {
+        "transitions": 20,
+        "completedLaps": 0,
+        "lapTimesSeconds": [],
+        "simulationSeconds": 1,
+        "endReason": "off-track",
+        "startWaypoint": 32
+      }
+    ],
+    "totalTransitions": 150,
+    "completedLaps": 0,
+    "successfulEpisodes": 0,
+    "offTrackEpisodes": 3,
+    "truncatedEpisodes": 0
+  },
+  "untrained-test": {
+    "schemaVersion": 1,
+    "protocolId": "circuit-evaluation-v1",
+    "policyId": "rl3-dqn-seed-29-untrained-wb4a7083bdf1b",
+    "circuit": "test",
+    "protocol": {
+      "id": "circuit-evaluation-v1",
+      "circuits": {
+        "training": {
+          "straightLength": 10,
+          "radius": 4,
+          "halfWidth": 2
+        },
+        "test": {
+          "straightLength": 6,
+          "radius": 6,
+          "halfWidth": 2
+        }
+      },
+      "startWaypoints": [
+        0,
+        16,
+        32
+      ],
+      "maxSteps": 1500,
+      "targetLaps": 3,
+      "stepSeconds": 0.05
+    },
+    "episodes": [
+      {
+        "transitions": 76,
+        "completedLaps": 0,
+        "lapTimesSeconds": [],
+        "simulationSeconds": 3.8000000000000003,
+        "endReason": "off-track",
+        "startWaypoint": 0
+      },
+      {
+        "transitions": 40,
+        "completedLaps": 0,
+        "lapTimesSeconds": [],
+        "simulationSeconds": 2,
+        "endReason": "off-track",
+        "startWaypoint": 16
+      },
+      {
+        "transitions": 20,
+        "completedLaps": 0,
+        "lapTimesSeconds": [],
+        "simulationSeconds": 1,
+        "endReason": "off-track",
+        "startWaypoint": 32
+      }
+    ],
+    "totalTransitions": 136,
+    "completedLaps": 0,
+    "successfulEpisodes": 0,
+    "offTrackEpisodes": 3,
+    "truncatedEpisodes": 0
+  }
+}

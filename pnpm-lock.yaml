@@ -261,6 +261,9 @@ importers:
       playwright:
         specifier: ^1.56.1
         version: 1.65.0
+      tsx:
+        specifier: ^4.19.3
+        version: 4.19.3
       typescript:
         specifier: ~5.7.2
         version: 5.7.3

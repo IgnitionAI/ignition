@@ -1,0 +1,79 @@
+{
+  "language": { "label": "Language", "fr": "FR", "en": "EN" },
+  "rl3": {
+    "title": "IgnitionAI — RL 3: known circuit vs unseen circuit",
+    "heading": "Same frozen policy, known circuit vs unseen circuit",
+    "subtitle": "training SHA {sha} · protocol {protocolId} · seeds {seeds}",
+    "absent": "—",
+    "protocol": {
+      "title": "Evaluation protocol",
+      "line": "{maxSteps} steps max · {laps} laps · starts {starts} · frozen greedy policy",
+      "samePolicy": "Same policy on both circuits, no update during evaluation",
+      "training": "Training: {algorithm}, network {layers}, {steps} steps per seed on the training circuit only, random start at every episode. The evaluated policy is the network at the end of the budget, with no selection.",
+      "circuits": "Training circuit: straights {trainingStraight}, radius {trainingRadius}, half-width {trainingHalf}. Unseen circuit: straights {testStraight}, radius {testRadius}, half-width {testHalf}."
+    },
+    "circuit": { "training": "Training circuit", "test": "Unseen circuit" },
+    "control": {
+      "seedGroup": "Seed",
+      "startGroup": "Start",
+      "seed": "Seed {seed}",
+      "start": "Start {start}",
+      "playBoth": "Play both",
+      "reset": "Reset"
+    },
+    "state": {
+      "step": "step {step} / {total}",
+      "laps": "{laps} / 3 laps",
+      "doneAt": "ended at step {step}",
+      "simTime": "{seconds} s simulated",
+      "lapTimes": "lap times: {times}",
+      "policy": "policy {policyId}"
+    },
+    "end": {
+      "success": "finished, 3 laps",
+      "offTrack": "off track",
+      "timeLimit": "{maxSteps}-step limit"
+    },
+    "samePolicyNote": "Same frozen policy (identical policyId) in both panels.",
+    "samePolicyNoteNarrow": "Same frozen policy in both panels:",
+    "reducedMotion": "Animation off (system preference): the full trajectories are shown.",
+    "lapItem": "lap {lap}",
+    "lapLegendLabel": "Laps: solid, faded, dashed, each in its own alternating vertical bands",
+    "svgLabel": "{circuit}, top view, seed {seed}, start {start}",
+    "matrix": {
+      "title": "The 18 evaluation episodes",
+      "legend": "● 3 laps · × off track · □ step limit",
+      "lapsShort": "{laps} l",
+      "stepsShort": "{steps} st",
+      "cellLabel": "Seed {seed}, {circuit}, start {start}: {end}, {laps} laps, {steps} steps"
+    },
+    "table": {
+      "title": "By seed and circuit",
+      "seed": "Seed",
+      "circuit": "Circuit",
+      "success": "3-lap episodes",
+      "laps": "Completed laps",
+      "offTrack": "Off-track exits",
+      "truncated": "Truncations",
+      "range": "min–max over 3 seeds",
+      "total": "total, 3 seeds",
+      "gap": "unseen − known gap",
+      "gapMean": "mean gap per seed (min–max)"
+    },
+    "reading": "On the training circuit, {a} of {n} episodes complete 3 laps; on the unseen circuit, {b} of {n}.",
+    "readingLaps": "Completed laps: {la} of {ln} on the training circuit, {lb} of {ln} on the unseen circuit.",
+    "readingScope": "Both circuits are ovals of the same family (two straights and two half-circles, different dimensions). Per circuit: 3 seeds × 3 starts, i.e. 9 episodes, a small sample. These figures come from this training SHA's logs; they say nothing about other circuit shapes.",
+    "tutorialLink": "Read the tutorial: the gap between known and unseen circuits",
+    "loading": "Loading logs…",
+    "error": {
+      "missing": "Missing log: {url}",
+      "missingStatus": "Missing log: {url} (HTTP {status})",
+      "noSimulation": "No result is simulated or estimated in place of the logs.",
+      "trace": "Trajectories missing: the top view is not shown.",
+      "replayMismatch": "Replay does not match the report ({field}: {replay} vs {report}).",
+      "protocol": "These logs do not follow protocol {protocolId}.",
+      "policy": "Seed {seed} does not use the same policy on both circuits.",
+      "format": "Invalid log format: {url}"
+    }
+  }
+}

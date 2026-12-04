@@ -1,0 +1,79 @@
+{
+  "language": { "label": "Langue", "fr": "FR", "en": "EN" },
+  "rl3": {
+    "title": "IgnitionAI — RL 3 : circuit connu contre circuit inédit",
+    "heading": "Même politique figée, circuit connu contre circuit inédit",
+    "subtitle": "SHA d'entraînement {sha} · protocole {protocolId} · graines {seeds}",
+    "absent": "—",
+    "protocol": {
+      "title": "Protocole d'évaluation",
+      "line": "{maxSteps} pas max · {laps} tours · départs {starts} · politique greedy figée",
+      "samePolicy": "Même politique sur les deux circuits, aucune mise à jour pendant l'évaluation",
+      "training": "Entraînement : {algorithm}, réseau {layers}, {steps} pas par graine sur le circuit d'entraînement uniquement, départ tiré au hasard à chaque épisode. La politique évaluée est le réseau en fin de budget, sans sélection.",
+      "circuits": "Circuit d'entraînement : lignes droites {trainingStraight}, rayon {trainingRadius}, demi-largeur {trainingHalf}. Circuit inédit : lignes droites {testStraight}, rayon {testRadius}, demi-largeur {testHalf}."
+    },
+    "circuit": { "training": "Circuit d'entraînement", "test": "Circuit inédit" },
+    "control": {
+      "seedGroup": "Graine",
+      "startGroup": "Départ",
+      "seed": "Graine {seed}",
+      "start": "Départ {start}",
+      "playBoth": "Jouer les deux",
+      "reset": "Réinitialiser"
+    },
+    "state": {
+      "step": "pas {step} / {total}",
+      "laps": "{laps} / 3 tours",
+      "doneAt": "terminé au pas {step}",
+      "simTime": "{seconds} s simulées",
+      "lapTimes": "temps au tour : {times}",
+      "policy": "politique {policyId}"
+    },
+    "end": {
+      "success": "arrivée, 3 tours",
+      "offTrack": "sortie de piste",
+      "timeLimit": "limite de {maxSteps} pas"
+    },
+    "samePolicyNote": "Même politique figée (policyId identique) dans les deux panneaux.",
+    "samePolicyNoteNarrow": "Même politique figée dans les deux panneaux :",
+    "reducedMotion": "Animation désactivée (préférence système) : les trajectoires complètes sont affichées.",
+    "lapItem": "tour {lap}",
+    "lapLegendLabel": "Tours : trait plein, trait atténué, pointillé, chacun dans ses bandes verticales alternées",
+    "svgLabel": "{circuit}, vue de dessus, graine {seed}, départ {start}",
+    "matrix": {
+      "title": "Les 18 épisodes d'évaluation",
+      "legend": "● 3 tours · × sortie de piste · □ limite de pas",
+      "lapsShort": "{laps} t",
+      "stepsShort": "{steps} p",
+      "cellLabel": "Graine {seed}, {circuit}, départ {start} : {end}, {laps} tours, {steps} pas"
+    },
+    "table": {
+      "title": "Par graine et par circuit",
+      "seed": "Graine",
+      "circuit": "Circuit",
+      "success": "Épisodes à 3 tours",
+      "laps": "Tours finis",
+      "offTrack": "Sorties de piste",
+      "truncated": "Troncatures",
+      "range": "min–max sur 3 graines",
+      "total": "total 3 graines",
+      "gap": "écart inédit − connu",
+      "gapMean": "écart moyen par graine (min–max)"
+    },
+    "reading": "Sur le circuit d'entraînement, {a} épisodes sur {n} bouclent 3 tours ; sur le circuit inédit, {b} sur {n}.",
+    "readingLaps": "Tours finis : {la} sur {ln} sur le circuit d'entraînement, {lb} sur {ln} sur le circuit inédit.",
+    "readingScope": "Les deux circuits sont deux ovales de la même famille (deux lignes droites et deux demi-cercles, dimensions différentes). Par circuit : 3 graines × 3 départs, soit 9 épisodes, un petit échantillon. Ces chiffres viennent des journaux de ce SHA d'entraînement ; ils ne disent rien d'autres formes de circuit.",
+    "tutorialLink": "Lire le tuto : l'écart entre circuit connu et circuit inédit",
+    "loading": "Chargement des journaux…",
+    "error": {
+      "missing": "Journal manquant : {url}",
+      "missingStatus": "Journal manquant : {url} (HTTP {status})",
+      "noSimulation": "Aucun résultat n'est simulé ni estimé à la place des journaux.",
+      "trace": "Trajectoires absentes : la vue de dessus n'est pas affichée.",
+      "replayMismatch": "Le rejeu ne correspond pas au rapport ({field} : {replay} contre {report}).",
+      "protocol": "Ces journaux ne suivent pas le protocole {protocolId}.",
+      "policy": "La graine {seed} n'utilise pas la même politique sur les deux circuits.",
+      "format": "Format de journal invalide : {url}"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "composite": false,
+    "declaration": false,
+    "rootDir": "../..",
+    "baseUrl": "../..",
+    "paths": {
+      "@ignitionai/core": ["packages/core/src/index.ts"],
+      "@ignitionai/backend-tfjs": ["packages/backend-tfjs/src/index.ts"],
+      "@ignitionai/storage": ["packages/storage/src/index.ts"]
+    }
+  },
+  "include": [
+    "src/generalisation/**/*",
+    "src/generalisation-main.tsx",
+    "src/vite-env.d.ts",
+    "test/rl3-generalisation.test.ts"
+  ]
+}

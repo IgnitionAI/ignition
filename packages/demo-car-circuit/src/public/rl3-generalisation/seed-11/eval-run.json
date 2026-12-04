@@ -1,0 +1,27 @@
+{
+  "process": "rl3-bench eval (new process, weights loaded from disk)",
+  "seed": 11,
+  "protocolId": "circuit-evaluation-v1",
+  "frozenWeights": {
+    "trained": {
+      "before": "651e7a068685f6cfed18cae385efb2d26d31ebfc8e05fa86ff74402e6f1e8e37",
+      "after": "651e7a068685f6cfed18cae385efb2d26d31ebfc8e05fa86ff74402e6f1e8e37",
+      "unchanged": true,
+      "matchesTrainProcess": true
+    },
+    "untrained": {
+      "before": "69641eb99fa2f0f8fe6b4fad35f2a5c7e522aa1f8a9f7aee026ce1da399e5750",
+      "after": "69641eb99fa2f0f8fe6b4fad35f2a5c7e522aa1f8a9f7aee026ce1da399e5750",
+      "unchanged": true,
+      "matchesTrainProcess": true
+    }
+  },
+  "durationMs": 1369.30957,
+  "finishedAt": "2026-11-30T09:16:42.459Z",
+  "gitSha": "113b66f96a2860847429811175c75bcfd03142cc",
+  "gitDirtyAtRunTime": true,
+  "nodeVersion": "v22.23.4",
+  "platform": "linux-x64",
+  "tfjsVersion": "4.22.0",
+  "tfjsBackend": "cpu"
+}
