@@ -429,7 +429,7 @@ function TrackSvg({ circuit, traj, step, start, px, seed, bandPx }: { circuit: R
   );
 }
 
-function StatusLine({ circuit, traj, row, step, playing, lang }: { circuit: Rl3Circuit; traj: Trajectory; row: EvalEpisodeRow; step: number; playing: boolean; lang: Language }) {
+function StatusLine({ circuit, traj, row, step, playing, lang, showPolicy }: { circuit: Rl3Circuit; traj: Trajectory; row: EvalEpisodeRow; step: number; playing: boolean; lang: Language; showPolicy: boolean }) {
   const shown = Math.min(step, row.transitions);
   const lapsSoFar = traj.lapEndSteps.filter((s) => s <= shown).length;
   const finished = shown >= row.transitions;
@@ -447,7 +447,7 @@ function StatusLine({ circuit, traj, row, step, playing, lang }: { circuit: Rl3C
       </div>
       <div>{t('rl3.state.simTime', { seconds: formatDecimal(row.simulationSeconds, lang, 2) })}</div>
       {row.lapTimesSeconds.length > 0 && <div>{t('rl3.state.lapTimes', { times })}</div>}
-      <div style={{ wordBreak: 'break-all' }}>{t('rl3.state.policy', { policyId: row.policyId })}</div>
+      {showPolicy && <div style={{ wordBreak: 'break-all' }}>{t('rl3.state.policy', { policyId: row.policyId })}</div>}
     </div>
   );
 }
@@ -534,13 +534,20 @@ function SideBySide({ data, seed, start, select, narrow, width, lang }: {
                 />
                 <StatusLine
                   circuit={circuit} traj={traces.bySeed[`${seed}/${circuit}/${start}`]} row={rows[circuit]} step={step}
-                  playing={playing || Number.isFinite(step)} lang={lang}
+                  playing={playing || Number.isFinite(step)} lang={lang} showPolicy={!narrow}
                 />
               </div>
             ))}
           </div>
           <LapLegend />
-          <p data-testid="rl3-same-policy" style={{ color: MUTED, fontSize: 14, margin: '4px 0 0' }}>{t('rl3.samePolicyNote')}</p>
+          <p data-testid="rl3-same-policy" style={{ color: MUTED, fontSize: 14, margin: '4px 0 0' }}>
+            {narrow ? (
+              <>
+                {t('rl3.samePolicyNoteNarrow')}{' '}
+                <span data-testid="rl3-same-policy-id" style={{ wordBreak: 'break-all' }}>{rows.training.policyId}</span>
+              </>
+            ) : t('rl3.samePolicyNote')}
+          </p>
         </>
       ) : 'missing' in traces ? (
         <div data-testid="rl3-trace-error" role="alert" style={alertBox}>
@@ -695,18 +702,18 @@ export function tableModel(trained: PolicyResult) {
   };
 }
 
-function CardHeader() {
+function CardHeader({ gap = true }: { gap?: boolean }) {
   return (
     <div style={{ ...cardRow, color: MUTED }} aria-hidden="true">
       <span />
       <span style={cardNum}><Swatch circuit="training" /></span>
       <span style={cardNum}><Swatch circuit="test" /></span>
-      <span style={cardNum}>±</span>
+      <span style={cardNum}>{gap ? '±' : ''}</span>
     </div>
   );
 }
 
-function SeedTable({ trained, narrow, lang }: { trained: PolicyResult; narrow: boolean; lang: Language }) {
+export function SeedTable({ trained, narrow, lang }: { trained: PolicyResult; narrow: boolean; lang: Language }) {
   const model = tableModel(trained);
   const frac = (c: CircuitCounts, m: Metric) => `${c[m]} / ${maxOf(c, m)}`;
   const rng = ([a, b]: [number, number]) => `${a}–${b}`;
@@ -732,7 +739,19 @@ function SeedTable({ trained, narrow, lang }: { trained: PolicyResult; narrow: b
               ))}
             </div>
           ))}
-          <div style={panel}>
+          <div style={panel} data-testid="rl3-card-range">
+            <div style={{ marginBottom: 4 }}>{t('rl3.table.range')}</div>
+            <CardHeader gap={false} />
+            {METRICS.map((m) => (
+              <div key={m} style={cardRow} data-testid={`rl3-range-${m}`}>
+                <span style={{ color: MUTED }}>{t(`rl3.table.${METRIC_KEY[m]}`)}</span>
+                <span style={cardNum}>{rng(model.range.training[m])}</span>
+                <span style={cardNum}>{rng(model.range.test[m])}</span>
+                <span />
+              </div>
+            ))}
+          </div>
+          <div style={panel} data-testid="rl3-card-total">
             <div style={{ marginBottom: 4 }}>{t('rl3.table.total')}</div>
             <CardHeader />
             {METRICS.map((m) => (

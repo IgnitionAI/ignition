@@ -35,6 +35,7 @@
       "timeLimit": "{maxSteps}-step limit"
     },
     "samePolicyNote": "Same frozen policy (identical policyId) in both panels.",
+    "samePolicyNoteNarrow": "Same frozen policy in both panels:",
     "reducedMotion": "Animation off (system preference): the full trajectories are shown.",
     "lapItem": "lap {lap}",
     "lapLegendLabel": "Laps: solid, faded, dashed, each in its own alternating vertical bands",

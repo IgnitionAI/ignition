@@ -35,6 +35,7 @@
       "timeLimit": "limite de {maxSteps} pas"
     },
     "samePolicyNote": "Même politique figée (policyId identique) dans les deux panneaux.",
+    "samePolicyNoteNarrow": "Même politique figée dans les deux panneaux :",
     "reducedMotion": "Animation désactivée (préférence système) : les trajectoires complètes sont affichées.",
     "lapItem": "tour {lap}",
     "lapLegendLabel": "Tours : trait plein, trait atténué, pointillé, chacun dans ses bandes verticales alternées",

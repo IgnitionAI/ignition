@@ -13,8 +13,8 @@ import { CircuitEnv } from '../src/circuit-env';
 import { buildAgentConfig, runTraining, TrainingCircuit, type Rl3Experiment } from '../src/generalisation/training';
 import { parseEvalLog, summarizePolicy, summaryFile, type EvalEpisodeRow } from '../src/generalisation/results';
 import { loadRl3, type Rl3LoadResult } from '../src/generalisation/data';
-import { keysOf, LOCALES } from '../src/generalisation/i18n';
-import Rl3App, { balancedBandOffset, lapBandPx, lapBands, lapStyle, lapVisibleLengths, tableModel } from '../src/generalisation/Rl3App';
+import { getLanguage, keysOf, LOCALES, setLanguage } from '../src/generalisation/i18n';
+import Rl3App, { balancedBandOffset, lapBandPx, lapBands, lapStyle, lapVisibleLengths, SeedTable, tableModel } from '../src/generalisation/Rl3App';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pkg = join(here, '..');
@@ -237,6 +237,58 @@ describe('RL 3: laps drawn in alternating vertical bands', () => {
   });
 });
 
+describe('RL 3: min–max card on narrow screens', () => {
+  const row = (over: Partial<EvalEpisodeRow>): EvalEpisodeRow => ({
+    protocolId: 'circuit-evaluation-v1', policyId: 'p', seed: 11, policy: 'trained', circuit: 'training', start: 0,
+    endReason: 'success', laps: 3, transitions: 900, lapTimesSeconds: [15, 15, 15], simulationSeconds: 45, ...over,
+  });
+  const seeds = [11, 29, 47];
+  const rows = seeds.flatMap((seed) => [0, 16, 32].flatMap((start) => [
+    row({ seed, start, policyId: `p${seed}` }),
+    // Seed 29 leaves the track once on the unseen circuit, seed 47 hits the step limit once.
+    seed === 29 && start === 16 ? row({ seed, start, circuit: 'test', policyId: `p${seed}`, endReason: 'off-track', laps: 1, transitions: 300 })
+      : seed === 47 && start === 32 ? row({ seed, start, circuit: 'test', policyId: `p${seed}`, endReason: 'time-limit', laps: 2, transitions: 1500 })
+        : row({ seed, start, circuit: 'test', policyId: `p${seed}` }),
+  ]));
+  const trained = summarizePolicy(rows, { policy: 'trained', seeds, protocolId: 'circuit-evaluation-v1', starts: [0, 16, 32], targetLaps: 3 });
+  const cardRows = (html: string) => {
+    const card = html.split('data-testid="rl3-card-range"')[1].split('data-testid="rl3-card-total"')[0];
+    return Object.fromEntries(['successes', 'laps', 'offTrack', 'truncated'].map((m) => {
+      const cells = card.split(`data-testid="rl3-range-${m}"`)[1].split('</div>')[0].match(/<span[^>]*>([^<]*)<\/span>/g)!;
+      return [m, cells.map((c) => c.replace(/<[^>]+>/g, ''))];
+    }));
+  };
+
+  it('shows min–max over the 3 seeds, known then unseen, in French and English', () => {
+    const before = getLanguage();
+    try {
+      setLanguage('fr');
+      const fr = renderToStaticMarkup(createElement(SeedTable, { trained, narrow: true, lang: 'fr' }));
+      expect(fr).toContain('min–max sur 3 graines');
+      expect(fr.indexOf('rl3-card-47')).toBeLessThan(fr.indexOf('rl3-card-range'));
+      expect(fr.indexOf('rl3-card-range')).toBeLessThan(fr.indexOf('rl3-card-total'));
+      expect(cardRows(fr)).toEqual({
+        successes: ['Épisodes à 3 tours', '3–3', '2–3', ''],
+        laps: ['Tours finis', '9–9', '7–9', ''],
+        offTrack: ['Sorties de piste', '0–0', '0–1', ''],
+        truncated: ['Troncatures', '0–0', '0–1', ''],
+      });
+      setLanguage('en');
+      const en = renderToStaticMarkup(createElement(SeedTable, { trained, narrow: true, lang: 'en' }));
+      expect(en).toContain('min–max over 3 seeds');
+      expect(cardRows(en).laps).toEqual(['Completed laps', '9–9', '7–9', '']);
+      // Same numbers as the wide table.
+      const model = tableModel(trained);
+      expect(model.range.test.laps).toEqual([7, 9]);
+      const wide = renderToStaticMarkup(createElement(SeedTable, { trained, narrow: false, lang: 'en' }));
+      expect(wide.split('data-testid="rl3-row-range-test"')[1].split('</tr>')[0]).toContain('7–9');
+      expect(wide).not.toContain('rl3-card-range');
+    } finally {
+      setLanguage(before);
+    }
+  });
+});
+
 /** Serves src/public over a fake fetch, with optional per-URL overrides. */
 function fakeFetch(overrides: Record<string, string | null> = {}): typeof fetch {
   return (async (input: RequestInfo | URL) => {
@@ -368,6 +420,8 @@ describe.skipIf(!hasArtifacts)('RL 3: versioned artifacts', () => {
     }
     expect(legend).toContain('stroke-dasharray="6 3"');
     expect(legend).toContain('stroke-opacity="0.55"');
+    // Wide layout: policyId in each panel.
+    expect(html.match(/rl3-status-(training|test)"[^]*?politique rl3-dqn-seed-11/g)).toHaveLength(2);
   });
 
   it('shows no comparison when a log is missing, the protocol differs or the policy differs', async () => {
