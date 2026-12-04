@@ -254,8 +254,8 @@ describe('RL 3: min–max card on narrow screens', () => {
   const cardRows = (html: string) => {
     const card = html.split('data-testid="rl3-card-range"')[1].split('data-testid="rl3-card-total"')[0];
     return Object.fromEntries(['successes', 'laps', 'offTrack', 'truncated'].map((m) => {
-      const cells = card.split(`data-testid="rl3-range-${m}"`)[1].split('</div>')[0].match(/<span[^>]*>([^<]*)<\/span>/g)!;
-      return [m, cells.map((c) => c.replace(/<[^>]+>/g, ''))];
+      const cells = [...card.split(`data-testid="rl3-range-${m}"`)[1].split('</div>')[0].matchAll(/<span[^>]*>([^<]*)<\/span>/g)];
+      return [m, cells.map((x) => x[1])];
     }));
   };
 
