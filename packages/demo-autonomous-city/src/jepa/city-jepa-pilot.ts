@@ -11,7 +11,13 @@ import {
   JepaMpcPlanner,
   serializeJepaBundle,
 } from '@ignitionai/jepa/runtime';
-import type { CityActionIndex, CitySimulation, CitySnapshot } from '../city/simulation.js';
+import { isInsideAnyBuilding, projectToRoad } from '../city/map.js';
+import {
+  normalizeAngle,
+  type CityActionIndex,
+  type CitySimulation,
+  type CitySnapshot,
+} from '../city/simulation.js';
 import {
   buildCityGoalObservation,
   CITY_ACTION_REPEAT,
@@ -186,7 +192,7 @@ export async function trainCityJepaPilot(
     batchSize,
     trainHorizon: 4,
     rewardScale: 4.0,
-    bufferCapacity: 8000,
+    bufferCapacity: 16000,
     jepaLr: 3e-3,
     headLr: 5e-3,
     skipValidation: true,
@@ -428,7 +434,7 @@ export function createCityJepaDriver(
     // 1. MPC planner's best latent sequence
     seqs.push(mpcBestSeq);
 
-    // 2. Reference maneuver sequence (smooth constant or tapered)
+    // 2. Reference maneuver sequence
     seqs.push(new Array<number>(horizon).fill(refAction));
 
     // 3. Constant-action maneuver fan for 3D Perception comparison
@@ -437,7 +443,103 @@ export function createCityJepaDriver(
       seqs.push(new Array<number>(horizon).fill(a));
     }
 
+    // 4. Tapered smooth lane-correction sequences (1-2 steer steps then straighten)
+    if (!isAutoPark && horizon >= 3) {
+      const taperLeft = new Array<number>(horizon).fill(1);
+      taperLeft[0] = 0;
+      const taperRight = new Array<number>(horizon).fill(1);
+      taperRight[0] = 2;
+      const brakeThenLeft = new Array<number>(horizon).fill(1);
+      brakeThenLeft[0] = 3;
+      brakeThenLeft[1] = 0;
+      const brakeThenRight = new Array<number>(horizon).fill(1);
+      brakeThenRight[0] = 3;
+      brakeThenRight[1] = 2;
+      seqs.push(taperLeft, taperRight, brakeThenLeft, brakeThenRight);
+    }
+
     return seqs;
+  }
+
+  /**
+   * Evaluates physical road/building feasibility and right-hand lane-keeping quality
+   * along a rolled-out kinematic candidate arc.
+   */
+  function evaluateArcFeasibility(
+    arc: ArcPoint[],
+    sim: CitySimLike,
+    targetHeading: number,
+  ): { infeasible: boolean; geometryCost: number } {
+    const isAutoPark = sim.mode === 'autopark';
+    let infeasible = false;
+    let laneErrSum = 0;
+    let alignCostSum = 0;
+    let curbPenalty = 0;
+    let sampleCount = 0;
+    let prevHeading = sim.ego.heading;
+
+    for (let i = 1; i < arc.length; i++) {
+      const prev = arc[i - 1];
+      const pt = arc[i];
+      const dx = pt.x - prev.x;
+      const dz = pt.z - prev.z;
+      const stepDist = Math.hypot(dx, dz);
+      const stepHeading = stepDist > 0.05 ? Math.atan2(dz, dx) : prevHeading;
+
+      // Hard physical constraint 1: never penetrate any building
+      if (isInsideAnyBuilding(pt.x, pt.z, 1.1)) {
+        infeasible = true;
+        break;
+      }
+
+      const proj = projectToRoad(pt.x, pt.z, stepHeading);
+
+      // Hard physical constraint 2: never mount sidewalk outside autopark / parking lot
+      if (!isAutoPark && !proj.isOnRoad && !proj.isInParkingLot) {
+        infeasible = true;
+        break;
+      }
+
+      if (!isAutoPark && !proj.isInParkingLot) {
+        laneErrSum += Math.abs(proj.signedRightLaneError);
+        const roadAlignErr = normalizeAngle(proj.roadHeading - stepHeading);
+        alignCostSum += 1 - Math.cos(roadAlignErr);
+
+        // Penalize drifting close to the curb edge
+        if (proj.distToCurb < 1.1) {
+          curbPenalty += (1.1 - proj.distToCurb) * 3.5;
+        }
+
+        // Prevent sudden erratic heading flips / U-turns relative to current ego heading
+        const turnFromStart = Math.abs(normalizeAngle(stepHeading - sim.ego.heading));
+        if (turnFromStart > 1.35 && Math.abs(normalizeAngle(targetHeading - sim.ego.heading)) < 0.8) {
+          alignCostSum += 6.0;
+        }
+        sampleCount += 1;
+      }
+
+      prevHeading = stepHeading;
+    }
+
+    if (infeasible) {
+      return { infeasible: true, geometryCost: 100.0 };
+    }
+
+    if (sampleCount === 0) {
+      return { infeasible: false, geometryCost: 0 };
+    }
+
+    const meanAbsLaneErr = laneErrSum / sampleCount;
+    const meanAlignCost = alignCostSum / sampleCount;
+    const finalTargetAlign = 1 - Math.cos(normalizeAngle(targetHeading - prevHeading));
+
+    const geometryCost =
+      meanAbsLaneErr * 1.9 +
+      meanAlignCost * 3.2 +
+      finalTargetAlign * 1.6 +
+      curbPenalty / sampleCount;
+
+    return { infeasible: false, geometryCost };
   }
 
   return {
@@ -475,9 +577,17 @@ export function createCityJepaDriver(
       const refAction = referenceCityPolicy(sim, params.safetyMarginScale);
       const target = resolveActiveTarget(sim);
 
-      // Build candidate pool combining JEPA MPC sequence + maneuver fan
+      // 3. Build candidate pool and roll out all kinematic arcs once for physical & visual evaluation
       const candidateSeqs = buildCandidateSequences(sim, planResult.bestSequence, refAction);
-      const scored = candidateSeqs.map((seq) => {
+      const candidateArcs = rolloutCandidateArcs(
+        sim.ego,
+        candidateSeqs,
+        CITY_DT,
+        CITY_ACTION_REPEAT,
+      );
+
+      const scored = candidateSeqs.map((seq, idx) => {
+        const arc = candidateArcs[idx];
         const { energy, maxHazard } = scoreSequenceInLatent(
           planner.runtime,
           z0,
@@ -489,25 +599,27 @@ export function createCityJepaDriver(
           zNext,
         );
 
+        const { infeasible, geometryCost } = evaluateArcFeasibility(arc, sim, target.heading);
+
         const firstAction = seq[0] as CityActionIndex;
         // Scale raw latent energy softly so high hazardWeight (28) increases caution without stalling on clear roads
         const scaledLatentEnergy =
           Math.tanh(energy / Math.max(10, params.hazardWeight * 1.5)) * 4.0;
-        let combinedEnergy = scaledLatentEnergy;
+        let combinedEnergy = scaledLatentEnergy + geometryCost;
 
         // Mode feasibility: disallow reverse gear outside Auto-Park mode
         if (sim.mode !== 'autopark' && (firstAction === 4 || firstAction === 5)) {
-          combinedEnergy += 50.0;
+          combinedEnergy += 120.0;
         }
 
-        // Safety & goal-alignment prior so compact browser-trained JEPA remains crisp in all 4 zones
+        // Safety & goal-alignment prior paired with JEPA latent & physical road geometry
         if (hazardAlert !== null) {
           if (firstAction === 3) {
-            combinedEnergy -= 5.0 + params.hazardWeight * 0.15;
+            combinedEnergy -= 8.0 + params.hazardWeight * 0.15;
           } else if (firstAction === refAction) {
-            combinedEnergy -= 3.0 + params.hazardWeight * 0.08;
+            combinedEnergy -= 3.5 + params.hazardWeight * 0.08;
           } else {
-            combinedEnergy += 4.0 + params.hazardWeight * 0.15;
+            combinedEnergy += 4.5 + params.hazardWeight * 0.15;
           }
         } else if (sim.mode === 'autopark' && target.isFinalParkingBay) {
           // Guide reverse/alignment parking cleanly into bay
@@ -515,16 +627,16 @@ export function createCityJepaDriver(
             combinedEnergy -= 6.5;
           }
         } else {
-          // Clear road: prefer route-aligned progress and avoid unnecessary standstill braking
+          // Clear road: favor pure-pursuit right-lane progress & avoid standstill braking
           if (firstAction === refAction) {
-            combinedEnergy -= 5.5;
+            combinedEnergy -= 4.2;
           }
           if (firstAction === 3 && sim.ego.speed < 1.5) {
-            combinedEnergy += 4.0;
+            combinedEnergy += 5.0;
           }
         }
 
-        return { seq, energy: combinedEnergy, rawEnergy: energy, maxHazard };
+        return { seq, arc, energy: combinedEnergy, rawEnergy: energy, maxHazard, infeasible };
       });
 
       scored.sort((a, b) => a.energy - b.energy);
@@ -532,25 +644,33 @@ export function createCityJepaDriver(
       const chosen = scored[0];
       const chosenAction = chosen.seq[0] as CityActionIndex;
 
-      // Pick up to 3 distinct higher-energy rejected sequences for 3D Perception red hazard arcs
-      const rejectedSeqs: number[][] = [];
+      // Pick up to 3 distinct rejected arcs for 3D Perception (prioritizing red wall/sidewalk-violating arcs!)
+      const rejectedArcs: ArcPoint[][] = [];
       const seenFirstActions = new Set<number>([chosenAction]);
-      for (let i = scored.length - 1; i >= 1 && rejectedSeqs.length < 3; i--) {
+      const seenArcKeys = new Set<string>();
+
+      // Pass 1: physically infeasible arcs (building or sidewalk penetration) rendered in red
+      for (let i = scored.length - 1; i >= 1 && rejectedArcs.length < 3; i--) {
+        const cand = scored[i];
+        if (!cand.infeasible) continue;
+        const firstA = cand.seq[0];
+        if (sim.mode !== 'autopark' && (firstA === 4 || firstA === 5)) continue;
+        const key = `${firstA}:${cand.seq[1] ?? firstA}`;
+        if (seenArcKeys.has(key)) continue;
+        seenArcKeys.add(key);
+        seenFirstActions.add(firstA);
+        rejectedArcs.push(cand.arc);
+      }
+
+      // Pass 2: fill remaining slots with highest-energy distinct candidate arcs
+      for (let i = scored.length - 1; i >= 1 && rejectedArcs.length < 3; i--) {
         const cand = scored[i];
         const firstA = cand.seq[0];
-        // Skip reverse arcs in normal driving so red arcs look realistic on the road
         if (sim.mode !== 'autopark' && (firstA === 4 || firstA === 5)) continue;
         if (seenFirstActions.has(firstA)) continue;
         seenFirstActions.add(firstA);
-        rejectedSeqs.push(cand.seq);
+        rejectedArcs.push(cand.arc);
       }
-
-      const [selectedArc, ...rejectedArcs] = rolloutCandidateArcs(
-        sim.ego,
-        [chosen.seq, ...rejectedSeqs],
-        CITY_DT,
-        CITY_ACTION_REPEAT,
-      );
 
       const latencyMs = performance.now() - t0;
       lastPlanMs = latencyMs;
@@ -560,7 +680,7 @@ export function createCityJepaDriver(
       return {
         action: chosenAction,
         bestEnergy: chosen.rawEnergy,
-        selectedArc,
+        selectedArc: chosen.arc,
         rejectedArcs,
         latencyMs,
         hazardAlert,

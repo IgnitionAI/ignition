@@ -3,6 +3,8 @@ import {
   CITY_MAP,
   getFreeParkingBays,
   getParkingBayById,
+  isInsideAnyBuilding,
+  projectToRoad,
   type ParkingBay,
 } from '../city/map.js';
 import {
@@ -55,6 +57,8 @@ export interface CityTargetPose {
   speedLimitMs: number;
   isFinalParkingBay: boolean;
   bay: ParkingBay | null;
+  /** Maximum upcoming corner turn angle (rad) within ~14m ahead along the route */
+  upcomingTurnRad: number;
 }
 
 export interface ArcPoint {
@@ -67,7 +71,31 @@ function clamp(v: number, lo: number, hi: number): number {
 }
 
 /**
- * Resolves the active navigation waypoint or parking bay pose for the ego vehicle.
+ * Computes the right-hand lane center point for a route waypoint given its segment direction.
+ */
+function offsetWaypointToRightLane(
+  wpX: number,
+  wpZ: number,
+  dirX: number,
+  dirZ: number,
+  zone: string,
+): { x: number; z: number } {
+  if (zone === 'commercial_parking') {
+    return { x: wpX, z: wpZ };
+  }
+  const laneOffset = zone === 'ring_road' ? 2.6 : 2.1;
+  // Right-hand normal for (dirX, dirZ) with +X East, +Z North is (dirZ, -dirX)
+  const ox = wpX + dirZ * laneOffset;
+  const oz = wpZ - dirX * laneOffset;
+  if (isInsideAnyBuilding(ox, oz, 0.8)) {
+    return { x: wpX, z: wpZ };
+  }
+  return { x: ox, z: oz };
+}
+
+/**
+ * Resolves the active pure-pursuit right-hand lane lookahead target (8-12m ahead)
+ * or final parking bay pose for the ego vehicle.
  */
 export function resolveActiveTarget(sim: CitySimLike): CityTargetPose {
   const { ego } = sim;
@@ -84,48 +112,150 @@ export function resolveActiveTarget(sim: CitySimLike): CityTargetPose {
           speedLimitMs: 0,
           isFinalParkingBay: true,
           bay,
+          upcomingTurnRad: 0,
         };
       }
     }
   }
 
   const waypoints = sim.route.waypoints;
-  const wpIdx = Math.min(sim.waypointIndex, Math.max(0, waypoints.length - 1));
-  const wp =
-    waypoints.length > 0
-      ? waypoints[wpIdx]
-      : {
-          x: sim.destination.x,
-          z: sim.destination.z,
-          speedLimitKmh: ego.speedLimitKmh,
-          zone: ego.zone,
-        };
-
-  // Compute road-segment tangent so we keep the ego car cleanly in the right-hand lane
-  // (French right-hand traffic: +2.2m to the right of travel direction, away from sidewalks).
-  let segDirX = wp.x - ego.x;
-  let segDirZ = wp.z - ego.z;
-  if (waypoints.length >= 2) {
-    const prevWp = wpIdx > 0 ? waypoints[wpIdx - 1] : null;
-    const nextWp = wpIdx + 1 < waypoints.length ? waypoints[wpIdx + 1] : null;
-    if (prevWp) {
-      segDirX = wp.x - prevWp.x;
-      segDirZ = wp.z - prevWp.z;
-    } else if (nextWp) {
-      segDirX = nextWp.x - wp.x;
-      segDirZ = nextWp.z - wp.z;
-    }
+  if (waypoints.length === 0) {
+    const dx = sim.destination.x - ego.x;
+    const dz = sim.destination.z - ego.z;
+    const dist = Math.hypot(dx, dz);
+    return {
+      x: sim.destination.x,
+      z: sim.destination.z,
+      heading: dist > 0.25 ? Math.atan2(dz, dx) : ego.heading,
+      speedLimitMs: ego.speedLimitKmh / 3.6,
+      isFinalParkingBay: false,
+      bay: sim.targetBayId ? (getParkingBayById(sim.targetBayId) ?? null) : null,
+      upcomingTurnRad: 0,
+    };
   }
-  const segLen = Math.hypot(segDirX, segDirZ);
-  let targetX = wp.x;
-  let targetZ = wp.z;
-  if (segLen > 0.5 && wp.zone !== 'commercial_parking') {
-    const dirX = segDirX / segLen;
-    const dirZ = segDirZ / segLen;
-    // Right-hand normal for (dirX, dirZ) with +X East, +Z North is (dirZ, -dirX)
-    const laneOffset = wp.zone === 'ring_road' ? 2.6 : 2.1;
-    targetX = wp.x + dirZ * laneOffset;
-    targetZ = wp.z - dirX * laneOffset;
+
+  const wpIdx = Math.min(sim.waypointIndex, waypoints.length - 1);
+  const activeWp = waypoints[wpIdx];
+
+  // Helper to get segment unit direction arriving at waypoint index k
+  const getSegmentDir = (k: number): { dx: number; dz: number } => {
+    let sx = 0;
+    let sz = 0;
+    if (k > 0) {
+      sx = waypoints[k].x - waypoints[k - 1].x;
+      sz = waypoints[k].z - waypoints[k - 1].z;
+    } else if (k + 1 < waypoints.length) {
+      sx = waypoints[k + 1].x - waypoints[k].x;
+      sz = waypoints[k + 1].z - waypoints[k].z;
+    } else {
+      sx = waypoints[k].x - ego.x;
+      sz = waypoints[k].z - ego.z;
+    }
+    const len = Math.hypot(sx, sz);
+    if (len < 1e-4) {
+      return { dx: Math.cos(ego.heading), dz: Math.sin(ego.heading) };
+    }
+    return { dx: sx / len, dz: sz / len };
+  };
+
+  // Pure-pursuit lookahead: 8m at low speed, up to 12m at highway speed
+  const lookaheadM = clamp(8.0 + Math.max(0, ego.speed) * 0.22, 8.0, 12.0);
+
+  // Build right-lane polyline starting from the closest point on the current active segment
+  const currDir = getSegmentDir(wpIdx);
+  const currLaneEnd = offsetWaypointToRightLane(
+    activeWp.x,
+    activeWp.z,
+    currDir.dx,
+    currDir.dz,
+    activeWp.zone,
+  );
+
+  let startPt = currLaneEnd;
+  let segStartIdx = wpIdx;
+
+  if (wpIdx > 0) {
+    const prevWp = waypoints[wpIdx - 1];
+    const prevLane = offsetWaypointToRightLane(
+      prevWp.x,
+      prevWp.z,
+      currDir.dx,
+      currDir.dz,
+      activeWp.zone,
+    );
+    const abX = currLaneEnd.x - prevLane.x;
+    const abZ = currLaneEnd.z - prevLane.z;
+    const abLenSq = abX * abX + abZ * abZ;
+    if (abLenSq > 1e-4) {
+      const t = clamp(((ego.x - prevLane.x) * abX + (ego.z - prevLane.z) * abZ) / abLenSq, 0, 1);
+      startPt = { x: prevLane.x + abX * t, z: prevLane.z + abZ * t };
+    }
+  } else {
+    // Before reaching wp 0, walk from ego projection onto first segment if ahead
+    startPt = { x: ego.x, z: ego.z };
+    segStartIdx = 0;
+  }
+
+  let targetX = currLaneEnd.x;
+  let targetZ = currLaneEnd.z;
+  let remaining = lookaheadM;
+  let cursorX = startPt.x;
+  let cursorZ = startPt.z;
+  let prevDirX = currDir.dx;
+  let prevDirZ = currDir.dz;
+  let upcomingTurnRad = 0;
+  let distWalkedForTurn = 0;
+
+  // Walk along right-hand lane vertices from segStartIdx forward
+  for (let k = segStartIdx; k < waypoints.length; k++) {
+    const wp = waypoints[k];
+    const segDir = getSegmentDir(k);
+    const lanePt = offsetWaypointToRightLane(wp.x, wp.z, segDir.dx, segDir.dz, wp.zone);
+
+    const stepDx = lanePt.x - cursorX;
+    const stepDz = lanePt.z - cursorZ;
+    const stepLen = Math.hypot(stepDx, stepDz);
+
+    // Measure upcoming corner angle within 14m
+    if (k > segStartIdx) {
+      const dot = clamp(prevDirX * segDir.dx + prevDirZ * segDir.dz, -1, 1);
+      const turnAngle = Math.acos(dot);
+      if (distWalkedForTurn < 14.0 && turnAngle > upcomingTurnRad) {
+        upcomingTurnRad = turnAngle;
+      }
+      // Anti-corner-cutting guard: if a sharp turn (> ~30 deg) begins at cursor
+      // and ego is still > 4.5m from the corner entry, hold target at the corner entry
+      // so the car stays in its right lane until entering the intersection.
+      if (turnAngle > 0.52) {
+        const distToCorner = Math.hypot(cursorX - ego.x, cursorZ - ego.z);
+        if (distToCorner > 4.5 && remaining > 0) {
+          targetX = cursorX;
+          targetZ = cursorZ;
+          remaining = 0;
+        }
+      }
+    }
+
+    if (remaining > 0) {
+      if (stepLen >= remaining && stepLen > 1e-4) {
+        const frac = remaining / stepLen;
+        targetX = cursorX + stepDx * frac;
+        targetZ = cursorZ + stepDz * frac;
+        remaining = 0;
+      } else {
+        remaining -= stepLen;
+        targetX = lanePt.x;
+        targetZ = lanePt.z;
+      }
+    }
+
+    distWalkedForTurn += stepLen;
+    cursorX = lanePt.x;
+    cursorZ = lanePt.z;
+    prevDirX = segDir.dx;
+    prevDirZ = segDir.dz;
+
+    if (remaining <= 0 && distWalkedForTurn >= 14.0) break;
   }
 
   const dx = targetX - ego.x;
@@ -137,9 +267,10 @@ export function resolveActiveTarget(sim: CitySimLike): CityTargetPose {
     x: targetX,
     z: targetZ,
     heading: targetHeading,
-    speedLimitMs: wp.speedLimitKmh / 3.6,
+    speedLimitMs: activeWp.speedLimitKmh / 3.6,
     isFinalParkingBay: false,
     bay: sim.targetBayId ? (getParkingBayById(sim.targetBayId) ?? null) : null,
+    upcomingTurnRad,
   };
 }
 
@@ -169,8 +300,8 @@ export function computeRedLightProximity(sim: CitySimLike): number {
 
 /**
  * Encodes a CitySimulation or CitySnapshot into the structured 26D observation vector:
- * - ego [0, 6]: [speedNorm, cos(headingErr), sin(headingErr), speedLimitNorm, redLightProximity, reverseFlag]
- * - route_ahead [6, 4]: [relGoalX, relGoalZ, distNorm, parkingModeFlag]
+ * - ego [0, 6]: [speedNorm, cos(roadHeadingErr), sin(roadHeadingErr), speedLimitNorm, redLightProximity, curbClearanceNorm]
+ * - route_ahead [6, 4]: [relGoalFwd, relGoalLat, signedRightLaneErrorNorm, parkingModeFlag]
  * - vehicles [10, 8] (entity_set 2x4): [relFwd, relLat, relSpeed, present]
  * - vulnerable_users [18, 8] (entity_set 2x4): [relFwd, relLat, relSpeed, present]
  */
@@ -183,29 +314,36 @@ export function encodeCityObservation(sim: CitySimLike): number[] {
   const leftZ = fwdX;
 
   const target = resolveActiveTarget(sim);
+  const proj = projectToRoad(ego.x, ego.z, ego.heading);
   const goalDx = target.x - ego.x;
   const goalDz = target.z - ego.z;
-  const goalDist = Math.hypot(goalDx, goalDz);
   const goalRelFwd = goalDx * fwdX + goalDz * fwdZ;
   const goalRelLat = goalDx * leftX + goalDz * leftZ;
 
-  const headingErr = normalizeAngle(target.heading - ego.heading);
+  // Road heading alignment on streets; parking bay alignment inside final bay approach
+  const roadHeadingErr = target.isFinalParkingBay
+    ? normalizeAngle(target.heading - ego.heading)
+    : normalizeAngle(proj.roadHeading - ego.heading);
   const speedLimitNorm = clamp((ego.speedLimitKmh / 3.6) / EGO_MAX_FORWARD_SPEED, 0, 1);
   const redLightProx = computeRedLightProximity(sim);
-  const reverseFlag = ego.gear === 'R' || ego.speed < -0.1 ? 1 : 0;
+  const curbClearanceNorm = clamp(proj.distToCurb / 4.0, -1, 1);
+  const signedRightLaneErrorNorm =
+    proj.isInParkingLot || target.isFinalParkingBay
+      ? 0
+      : clamp(proj.signedRightLaneError / 4.0, -1, 1);
 
   // Group 0: ego [0, 6]
   obs[0] = clamp(ego.speed / EGO_MAX_FORWARD_SPEED, -1, 1);
-  obs[1] = Math.cos(headingErr);
-  obs[2] = Math.sin(headingErr);
+  obs[1] = Math.cos(roadHeadingErr);
+  obs[2] = Math.sin(roadHeadingErr);
   obs[3] = speedLimitNorm;
   obs[4] = redLightProx;
-  obs[5] = reverseFlag;
+  obs[5] = curbClearanceNorm;
 
   // Group 1: route_ahead [6, 4]
   obs[6] = clamp(goalRelFwd / 35.0, -1, 1);
-  obs[7] = clamp(goalRelLat / 35.0, -1, 1);
-  obs[8] = clamp(goalDist / 50.0, 0, 1);
+  obs[7] = clamp(goalRelLat / 20.0, -1, 1);
+  obs[8] = signedRightLaneErrorNorm;
   obs[9] = sim.mode === 'autopark' ? 1 : sim.mode === 'parked' ? 0.5 : 0;
 
   // Group 2: vehicles [10, 8] — 2 nearest NPC cars or roadblocks
@@ -305,7 +443,7 @@ export function encodeCityObservation(sim: CitySimLike): number[] {
 
 /**
  * Dynamically builds the 26D target observation for latent goal-reaching energy:
- * - Navigation mode: cruising smoothly at the active waypoint aligned with the route.
+ * - Navigation mode: cruising smoothly centered in the right-hand lane, aligned with the road.
  * - Auto-Park mode: stopped (speed=0) at the selected parking bay pose (bayX, bayZ, bayHeading).
  */
 export function buildCityGoalObservation(sim: CitySimLike): number[] {
@@ -320,24 +458,24 @@ export function buildCityGoalObservation(sim: CitySimLike): number[] {
     goal[2] = 0; // sin(0)
     goal[3] = speedLimitNorm;
     goal[4] = 0; // no red light
-    goal[5] = 0; // stopped
-    goal[6] = 0; // relGoalX = 0
-    goal[7] = 0; // relGoalZ = 0
-    goal[8] = 0; // distNorm = 0
+    goal[5] = 0.5; // inside parking lot apron
+    goal[6] = 0; // relGoalFwd = 0
+    goal[7] = 0; // relGoalLat = 0
+    goal[8] = 0; // signedRightLaneErrorNorm = 0
     goal[9] = 1; // parkingModeFlag = 1
     return goal;
   }
 
-  // Navigation mode: aligned with route, cruising near zone speed limit, clear of hazards
+  // Navigation mode: centered in right-hand lane, aligned with road, healthy curb clearance
   goal[0] = clamp(speedLimitNorm * 0.85, 0.15, 0.95);
-  goal[1] = 1; // cos(0)
+  goal[1] = 1; // cos(0) aligned with roadHeading
   goal[2] = 0; // sin(0)
   goal[3] = speedLimitNorm;
-  goal[4] = 0;
-  goal[5] = 0;
-  goal[6] = 0;
-  goal[7] = 0;
-  goal[8] = 0;
+  goal[4] = 0; // clear of red lights
+  goal[5] = 0.7; // healthy curb clearance (~2.8m inside drivable road)
+  goal[6] = 0.28; // smooth forward lookahead progress
+  goal[7] = 0; // zero lateral offset to right-lane lookahead
+  goal[8] = 0; // signedRightLaneError = 0 (centered in right-hand lane)
   goal[9] = sim.mode === 'autopark' ? 1 : 0;
   return goal;
 }
@@ -550,16 +688,27 @@ export function referenceCityPolicy(
     }
   }
 
-  // Speed limit compliance
-  const targetSpeedMs = Math.max(4.5, target.speedLimitMs * 0.92);
-  if (ego.speed > targetSpeedMs + 1.2) {
+  // Speed limit compliance + gentle corner deceleration for 90-degree turns
+  const headingErr = normalizeAngle(target.heading - ego.heading);
+  const absHeadingErr = Math.abs(headingErr);
+  let targetSpeedMs = Math.max(4.5, target.speedLimitMs * 0.92);
+  if (absHeadingErr > 0.45 || target.upcomingTurnRad > 0.55) {
+    targetSpeedMs = Math.min(targetSpeedMs, 5.2);
+  }
+  if (ego.speed > targetSpeedMs + 1.0) {
     return 3;
   }
 
-  // Pure pursuit steering toward waypoint
-  const headingErr = normalizeAngle(target.heading - ego.heading);
-  if (headingErr > 0.14) return 0; // left_accel
-  if (headingErr < -0.14) return 2; // right_accel
+  // Curb / sidewalk protection: if drifting close to road edge outside parking lot, steer back toward lane center
+  const proj = projectToRoad(ego.x, ego.z, ego.heading);
+  if (!proj.isInParkingLot && proj.distToCurb < 1.1) {
+    if (proj.signedRightLaneError > 0.5) return 0; // too close to right curb -> steer left
+    if (proj.signedRightLaneError < -1.5) return 2; // too close to left curb -> steer right
+  }
+
+  // Pure pursuit steering toward right-hand lane lookahead point (smooth deadband, no weaving)
+  if (headingErr > 0.09) return 0; // left_accel
+  if (headingErr < -0.09) return 2; // right_accel
   return 1; // straight_accel
 }
 
@@ -631,23 +780,48 @@ export class CityJepaEnv implements TrainingEnv {
   step(action: number | number[]): void {
     const a = (Array.isArray(action) ? action[0] : action) as CityActionIndex;
 
+    let hitBuildingAny = false;
+    let mountedSidewalkAny = false;
     for (let r = 0; r < CITY_ACTION_REPEAT; r++) {
       this.sim.step(a, CITY_DT);
+      if (this.sim.ego.hitBuilding) hitBuildingAny = true;
+      if (!this.sim.ego.isOnRoad && this.sim.mode !== 'autopark') mountedSidewalkAny = true;
       if (this.sim.mode === 'parked') break;
     }
 
     this.episodeSteps += 1;
 
     const target = resolveActiveTarget(this.sim);
+    const proj = projectToRoad(this.sim.ego.x, this.sim.ego.z, this.sim.ego.heading);
     const goalDist = Math.hypot(target.x - this.sim.ego.x, target.z - this.sim.ego.z);
     const progress = clamp(this.prevGoalDist - goalDist, -2.5, 2.5);
-    const headingErr = Math.abs(normalizeAngle(target.heading - this.sim.ego.heading));
+    const roadHeadingErr = normalizeAngle(proj.roadHeading - this.sim.ego.heading);
+    const cosRoadAlign = Math.cos(roadHeadingErr);
     const redProx = computeRedLightProximity(this.sim);
 
     const newCollisions = this.sim.collisions - this.prevCollisions;
     const newNearMisses = this.sim.nearMisses - this.prevNearMisses;
 
-    let r = progress * 0.65 + Math.cos(headingErr) * 0.15;
+    let r = progress * 0.55;
+
+    // Strong dense reward for staying centered in the right-hand lane & aligned with road direction
+    if (!proj.isInParkingLot && this.sim.mode !== 'autopark') {
+      const absLaneErr = Math.abs(proj.signedRightLaneError);
+      if (absLaneErr < 0.8) {
+        r += 0.5 * (1 - absLaneErr / 0.8);
+      } else {
+        r -= clamp((absLaneErr - 0.8) * 0.28, 0, 1.4);
+      }
+
+      if (cosRoadAlign > 0.85) {
+        r += 0.35 * ((cosRoadAlign - 0.85) / 0.15);
+      } else if (cosRoadAlign < 0.5) {
+        r -= 0.55 * (0.5 - cosRoadAlign);
+      }
+    } else {
+      const targetHeadingErr = Math.abs(normalizeAngle(target.heading - this.sim.ego.heading));
+      r += Math.cos(targetHeadingErr) * 0.25;
+    }
 
     // Penalize overspeeding above zone limit
     const speedLimitMs = this.sim.ego.speedLimitKmh / 3.6;
@@ -665,9 +839,12 @@ export class CityJepaEnv implements TrainingEnv {
       r -= 1.5;
     }
 
-    // Collision -> hazard terminal event
-    if (newCollisions > 0) {
-      r = -8.0;
+    // Hard negative hazard terminal event: building collision, sidewalk mount, or car/pedestrian crash
+    const offRoadViolation =
+      (mountedSidewalkAny || !proj.isOnRoad) && !proj.isInParkingLot && this.sim.mode !== 'autopark';
+
+    if (hitBuildingAny || offRoadViolation || newCollisions > 0) {
+      r = -5.0;
       this.isTerminatedFlag = true;
     } else if (this.sim.mode === 'parked') {
       r = 10.0;
@@ -720,15 +897,17 @@ export class CityJepaEnv implements TrainingEnv {
         this.sim.setDestinationPoi('downtown');
         break;
       case 'ring_road':
-        this.sim.ego.x = 95;
+        // Right-hand lane (+2.6m East of x=95 centerline) heading North on East Rocade
+        this.sim.ego.x = 97.6;
         this.sim.ego.z = -20;
         this.sim.ego.heading = Math.PI / 2;
         this.sim.ego.speed = 16;
         this.sim.setDestinationPoi('school');
         break;
       case 'school':
+        // Right-hand lane (-2.1m South of z=54 centerline) heading East in School zone
         this.sim.ego.x = -20;
-        this.sim.ego.z = 54;
+        this.sim.ego.z = 51.9;
         this.sim.ego.heading = 0;
         this.sim.ego.speed = 6;
         this.sim.setDestinationPoi('residential');
@@ -739,8 +918,9 @@ export class CityJepaEnv implements TrainingEnv {
         this.sim.triggerEvent('pedestrian_jaywalk' as EventKind);
         break;
       case 'hazard_red_light':
+        // Right-hand lane (-2.1m South of z=0 centerline) approaching downtown red light
         this.sim.ego.x = -16;
-        this.sim.ego.z = 0;
+        this.sim.ego.z = -2.1;
         this.sim.ego.heading = 0;
         this.sim.ego.speed = 8.0;
         this.sim.setDestinationPoi('ring_road');

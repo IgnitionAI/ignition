@@ -6,12 +6,16 @@ import {
   getParkingBayById,
   getSpeedLimitAt,
   getZoneAt,
+  isInsideAnyBuilding,
+  projectToRoad,
+  resolveBuildingCollision,
 } from '../src/city/map.js';
 import {
   CITY_ACTION_NAMES,
   CitySimulation,
   EGO_MAX_FORWARD_SPEED,
   EGO_MAX_REVERSE_SPEED,
+  stepEgoKinematics,
 } from '../src/city/simulation.js';
 
 describe('demo-autonomous-city map & A* router', () => {
@@ -83,9 +87,65 @@ describe('demo-autonomous-city map & A* router', () => {
       }
     }
   });
+
+  it('prefers forward continuation over immediate U-turns when heading is provided', () => {
+    // Ego at (-20, -2.1) heading East (+X, heading = 0) with destination at dt_nw (-28, 28)
+    // Nearest node dt_w (-28, 0) is behind the car; heading-aware A* should continue East to dt_c (0, 0) first
+    const routeMidSeg = computeRoute(-20, -2.1, -28, 28, 0);
+    expect(routeMidSeg.waypoints.length).toBeGreaterThan(3);
+    const firstStepX = routeMidSeg.waypoints[1].x - routeMidSeg.waypoints[0].x;
+    expect(firstStepX).toBeGreaterThan(0); // Continues forward East instead of reversing West to dt_w!
+
+    // Ego right at dt_c (0, -2.1) heading East (0) with destination directly behind at dt_w (-28, 0)
+    // Should turn left/right around the block rather than doing an immediate 180-degree U-turn West
+    const routeAtNode = computeRoute(0, -2.1, -28, 0, 0);
+    const firstTurn = routeAtNode.waypoints[1];
+    const dx = firstTurn.x - routeAtNode.waypoints[0].x;
+    const dz = firstTurn.z - routeAtNode.waypoints[0].z;
+    const cosHeading = dx / Math.max(Math.hypot(dx, dz), 1e-4);
+    expect(cosHeading).toBeGreaterThan(-0.35);
+  });
+
+  it('projects positions onto roads, roundabouts, parking lot, and sidewalks accurately', () => {
+    // 1. Downtown right-hand lane facing East (+X): z = -2.1 -> signedRightLaneError ~ 0
+    const dtRight = projectToRoad(-14, -2.1, 0);
+    expect(dtRight.isOnRoad).toBe(true);
+    expect(dtRight.isInParkingLot).toBe(false);
+    expect(Math.abs(dtRight.signedRightLaneError)).toBeLessThan(0.05);
+    expect(dtRight.distToCurb).toBeGreaterThan(3.5);
+
+    // Shifted 1.2m further right (z = -3.3) -> positive signedRightLaneError ~ +1.2m
+    const dtTooRight = projectToRoad(-14, -3.3, 0);
+    expect(dtTooRight.isOnRoad).toBe(true);
+    expect(dtTooRight.signedRightLaneError).toBeCloseTo(1.2, 2);
+
+    // 2. Rocade right-hand lane facing North (+Z): x = 95 + 2.6 = 97.6 -> signedRightLaneError ~ 0
+    const rocadeRight = projectToRoad(97.6, 20, Math.PI / 2);
+    expect(rocadeRight.isOnRoad).toBe(true);
+    expect(rocadeRight.isInParkingLot).toBe(false);
+    expect(Math.abs(rocadeRight.signedRightLaneError)).toBeLessThan(0.05);
+    expect(rocadeRight.distToCurb).toBeGreaterThan(4.0);
+
+    // 3. East roundabout ring
+    const rbRing = projectToRoad(62, -10, 0);
+    expect(rbRing.isOnRoad).toBe(true);
+    expect(rbRing.distToCurb).toBeGreaterThan(4.0);
+
+    // 4. Inside South parking lot (P3 bay at x=3, z=-68)
+    const inLot = projectToRoad(3, -68, Math.PI / 2);
+    expect(inLot.isOnRoad).toBe(true);
+    expect(inLot.isInParkingLot).toBe(true);
+    expect(inLot.distToCurb).toBeGreaterThan(5.0);
+
+    // 5. Off-road inside a downtown block
+    const offRoad = projectToRoad(-16, 16, 0);
+    expect(offRoad.isOnRoad).toBe(false);
+    expect(offRoad.isInParkingLot).toBe(false);
+    expect(offRoad.distToCurb).toBeLessThan(0);
+  });
 });
 
-describe('CitySimulation kinematics, traffic, Auto-Park, and events', () => {
+describe('CitySimulation kinematics, 2D collisions, traffic, Auto-Park, and events', () => {
   it('supports all 6 discrete actions including forward up to 25 m/s and reverse down to -4 m/s', () => {
     expect(CITY_ACTION_NAMES).toEqual([
       'left_accel',
@@ -97,8 +157,13 @@ describe('CitySimulation kinematics, traffic, Auto-Park, and events', () => {
     ]);
 
     const sim = new CitySimulation();
+    // Clear traffic on the open Rocade straight to test pure longitudinal kinematics
+    sim.npcCars = [];
+    sim.ego.x = 97.6;
+    sim.ego.z = -40;
+    sim.ego.heading = Math.PI / 2;
 
-    // Accelerate straight for 6 seconds -> approaches 25 m/s in gear D
+    // Accelerate straight for 6 seconds -> exceeds 18 m/s and caps at 25 m/s in gear D
     for (let i = 0; i < 180; i++) {
       sim.step(1, 1 / 30);
     }
@@ -121,6 +186,86 @@ describe('CitySimulation kinematics, traffic, Auto-Park, and events', () => {
     expect(sim.ego.speed).toBeLessThan(-2.5);
     expect(sim.ego.speed).toBeGreaterThanOrEqual(EGO_MAX_REVERSE_SPEED);
     expect(sim.ego.heading).not.toBeCloseTo(headingBefore, 2);
+  });
+
+  it('prevents wall penetration when driving straight into a downtown building', () => {
+    const sim = new CitySimulation();
+    sim.npcCars = [];
+    // Place ego right against downtown building b_dt_ne_2 (x=11.2, z=11.4, w=5.0, d=5.2 -> z in [8.8, 14.0])
+    sim.ego.x = 11.2;
+    sim.ego.z = 7.4;
+    sim.ego.heading = Math.PI / 2; // Pointing straight North into the building wall
+    sim.ego.speed = 12.0;
+
+    let hitCount = 0;
+    for (let i = 0; i < 60; i++) {
+      sim.step(1, 1 / 30);
+      // Hard invariant: ego can NEVER penetrate any building!
+      expect(isInsideAnyBuilding(sim.ego.x, sim.ego.z, 0.5)).toBe(false);
+      if (sim.ego.hitBuilding) hitCount += 1;
+    }
+
+    expect(hitCount).toBeGreaterThan(0);
+    expect(sim.collisions).toBeGreaterThan(0);
+
+    // Also verify resolveBuildingCollision directly from deep inside a building
+    const resolved = resolveBuildingCollision(16.2, 16.2, 1.35);
+    expect(resolved.hitBuilding).toBe(true);
+    expect(isInsideAnyBuilding(resolved.x, resolved.z, 1.3)).toBe(false);
+  });
+
+  it('physically separates ego from NPC cars without clipping overlap', () => {
+    const sim = new CitySimulation();
+    // Place ego directly behind npcCars[0] along its real heading so ego overtakes into it
+    const npc = sim.npcCars[0];
+    npc.targetSpeed = 0;
+    npc.speed = 0;
+    sim.ego.x = npc.x - Math.cos(npc.heading) * 2.8;
+    sim.ego.z = npc.z - Math.sin(npc.heading) * 2.8;
+    sim.ego.heading = npc.heading;
+    sim.ego.speed = 12;
+
+    const initialCollisions = sim.collisions;
+    let minSpeedAfterImpact = Infinity;
+    for (let i = 0; i < 20; i++) {
+      npc.speed = 0;
+      sim.step(1, 1 / 30);
+      const dist = Math.hypot(sim.ego.x - npc.x, sim.ego.z - npc.z);
+      expect(dist).toBeGreaterThanOrEqual(2.55);
+      if (sim.collisions > initialCollisions) {
+        minSpeedAfterImpact = Math.min(minSpeedAfterImpact, sim.ego.speed);
+      }
+    }
+
+    expect(sim.collisions).toBeGreaterThan(initialCollisions);
+    expect(minSpeedAfterImpact).toBeLessThan(6);
+  });
+
+  it('applies speed-dependent steering damping and curb resistance off-road', () => {
+    // Low-speed maneuver (Auto-Park / slow turn): nimble steering lock > 0.5 rad
+    let lowPose = { x: 0, z: 0, heading: 0, speed: 0, steering: 0 };
+    for (let i = 0; i < 12; i++) {
+      lowPose = stepEgoKinematics({ ...lowPose, speed: 1.2 }, 0, 1 / 30);
+    }
+    expect(lowPose.steering).toBeGreaterThan(0.5);
+
+    // High-speed highway cruise: tightly damped steering prevents wild U-turns
+    let highPose = { x: 97.6, z: 0, heading: Math.PI / 2, speed: 22.0, steering: 0 };
+    for (let i = 0; i < 20; i++) {
+      highPose = stepEgoKinematics(highPose, 0, 1 / 30);
+    }
+    expect(Math.abs(highPose.steering)).toBeLessThan(0.05);
+
+    // Driving onto sidewalk off-road triggers hitCurb and damps speed
+    const sim = new CitySimulation();
+    sim.npcCars = [];
+    sim.ego.x = -14;
+    sim.ego.z = 7.2; // Outside downtown avenue (halfWidth = 6m)
+    sim.ego.heading = Math.PI / 2;
+    sim.ego.speed = 10;
+    sim.step(1, 1 / 30);
+    expect(sim.ego.hitCurb).toBe(true);
+    expect(sim.ego.speed).toBeLessThan(7.5);
   });
 
   it('cycles traffic lights and animates NPC cars, pedestrians, and cyclists', () => {

@@ -5,6 +5,8 @@ import {
   getParkingBayById,
   getSpeedLimitAt,
   getZoneAt,
+  projectToRoad,
+  resolveBuildingCollision,
   type CityRoute,
   type ParkingBay,
   type ZoneType,
@@ -51,11 +53,19 @@ export interface EgoState {
   heading: number;
   /** Signed longitudinal speed in m/s: [-4, 25]. */
   speed: number;
-  /** Front wheel steering angle in radians: [-0.55, 0.55]. Positive turns left (+heading). */
+  /** Front wheel steering angle in radians: [-0.68, 0.68]. Positive turns left (+heading). */
   steering: number;
   gear: GearMode;
   zone: ZoneType;
   speedLimitKmh: number;
+  /** Signed lateral offset from right-hand lane center (m); + is too far right, - is too far left. */
+  laneError: number;
+  /** True when ego is on a drivable road, roundabout, or inside the South parking lot. */
+  isOnRoad: boolean;
+  /** True on steps where ego collided with a building wall. */
+  hitBuilding: boolean;
+  /** True on steps where ego mounted a sidewalk/curb outside drivable surfaces. */
+  hitCurb: boolean;
 }
 
 export interface InjectedEventBanner {
@@ -87,8 +97,8 @@ export interface CitySnapshot {
 
 export const EGO_MAX_FORWARD_SPEED = 25.0; // 90 km/h
 export const EGO_MAX_REVERSE_SPEED = -4.0; // -14.4 km/h
-export const EGO_MAX_STEER_RAD = 0.55;
-export const EGO_WHEELBASE_M = 2.7;
+export const EGO_MAX_STEER_RAD = 0.68;
+export const EGO_WHEELBASE_M = 2.4;
 
 export function normalizeAngle(angle: number): number {
   let a = angle;
@@ -111,6 +121,9 @@ export interface EgoKinematicsPose {
 
 /**
  * Pure bicycle-model kinematics step for the ego vehicle.
+ * Features speed-dependent steering damping (tight lock at low speed for
+ * 90° turns & Auto-Park, smooth stability at highway speed) and realistic
+ * longitudinal acceleration/braking.
  * Exported for both CitySimulation and JEPA candidate arc rollouts.
  */
 export function stepEgoKinematics(
@@ -120,6 +133,10 @@ export function stepEgoKinematics(
 ): EgoKinematicsPose {
   const a = clamp(Math.round(action), 0, 5) as CityActionIndex;
 
+  // Speed-dependent steering limit prevents wild high-speed U-turns while
+  // preserving full nimble lock for slow turns and reverse Auto-Park.
+  const maxSteer = EGO_MAX_STEER_RAD / (1 + 0.045 * pose.speed * pose.speed);
+
   let targetSteer = 0;
   let accel = 0;
   let braking = false;
@@ -127,40 +144,41 @@ export function stepEgoKinematics(
 
   switch (a) {
     case 0: // left_accel
-      targetSteer = 0.42;
-      accel = 5.5;
+      targetSteer = Math.min(0.56, maxSteer);
+      accel = 4.2;
       break;
     case 1: // straight_accel
       targetSteer = 0;
-      accel = 6.0;
+      accel = 4.6;
       break;
     case 2: // right_accel
-      targetSteer = -0.42;
-      accel = 5.5;
+      targetSteer = -Math.min(0.56, maxSteer);
+      accel = 4.2;
       break;
     case 3: // brake
       targetSteer = 0;
       braking = true;
       break;
     case 4: // reverse_left
-      targetSteer = 0.48;
+      targetSteer = Math.min(0.64, maxSteer);
       accel = -3.5;
       reversing = true;
       break;
     case 5: // reverse_right
-      targetSteer = -0.48;
+      targetSteer = -Math.min(0.64, maxSteer);
       accel = -3.5;
       reversing = true;
       break;
   }
 
-  const maxSteerRate = 2.6; // rad/s smooth steering actuator
+  // Smooth steering actuator with slightly faster self-centering toward 0
+  const maxSteerRate = targetSteer === 0 ? 3.4 : 2.6; // rad/s
   const steerDelta = clamp(targetSteer - pose.steering, -maxSteerRate * dt, maxSteerRate * dt);
-  const steering = clamp(pose.steering + steerDelta, -EGO_MAX_STEER_RAD, EGO_MAX_STEER_RAD);
+  const steering = clamp(pose.steering + steerDelta, -maxSteer, maxSteer);
 
   let speed = pose.speed;
   if (braking) {
-    const decel = 10.0 * dt;
+    const decel = 10.5 * dt;
     if (Math.abs(speed) <= decel) {
       speed = 0;
     } else {
@@ -169,18 +187,19 @@ export function stepEgoKinematics(
   } else if (reversing) {
     if (speed > 0.2) {
       // Brake smoothly before shifting into reverse
-      speed = Math.max(0, speed - 9.0 * dt);
+      speed = Math.max(0, speed - 9.5 * dt);
     } else {
       speed = clamp(speed + accel * dt, EGO_MAX_REVERSE_SPEED, 0);
     }
   } else {
     if (speed < -0.2) {
       // Brake smoothly before shifting into drive
-      speed = Math.min(0, speed + 8.0 * dt);
+      speed = Math.min(0, speed + 8.5 * dt);
     } else {
-      // Light aerodynamic/rolling drag at high speed
-      const drag = 0.008 * speed * speed;
-      speed = clamp(speed + (accel - drag) * dt, 0, EGO_MAX_FORWARD_SPEED);
+      // Realistic aerodynamic/rolling drag + mild tire scrub during sharp turns
+      const aeroDrag = 0.0045 * speed * speed;
+      const cornerScrub = 0.35 * Math.abs(steering) * Math.abs(speed);
+      speed = clamp(speed + (accel - aeroDrag - cornerScrub) * dt, 0, EGO_MAX_FORWARD_SPEED);
     }
   }
 
@@ -218,22 +237,34 @@ export class CitySimulation {
 
   reset(): CitySnapshot {
     const startX = -28;
-    const startZ = -2.2; // Right-hand lane when facing East (+X)
+    const startZ = -2.1; // Right-hand lane center when facing East (+X)
+    const startHeading = 0; // Facing East toward downtown center & Rocade
     const startZone = getZoneAt(startX, startZ);
+    const startProj = projectToRoad(startX, startZ, startHeading);
     this.ego = {
       x: startX,
       z: startZ,
-      heading: 0, // Facing East toward downtown center & Rocade
+      heading: startHeading,
       speed: 0,
       steering: 0,
       gear: 'D',
       zone: startZone,
       speedLimitKmh: getSpeedLimitAt(startX, startZ),
+      laneError: startProj.signedRightLaneError,
+      isOnRoad: startProj.isOnRoad,
+      hitBuilding: false,
+      hitCurb: false,
     };
     this.mode = 'navigate';
     this.targetBayId = null;
     this.destination = { x: 95, z: 0, label: 'Rocade Express' };
-    this.route = computeRoute(startX, startZ, this.destination.x, this.destination.z);
+    this.route = computeRoute(
+      startX,
+      startZ,
+      this.destination.x,
+      this.destination.z,
+      this.ego.heading,
+    );
     this.waypointIndex = 0;
 
     this.npcCars = createInitialNpcCars();
@@ -257,7 +288,7 @@ export class CitySimulation {
     this.mode = 'navigate';
     this.targetBayId = null;
     this.destination = { x: clampedX, z: clampedZ, label };
-    this.route = computeRoute(this.ego.x, this.ego.z, clampedX, clampedZ);
+    this.route = computeRoute(this.ego.x, this.ego.z, clampedX, clampedZ, this.ego.heading);
     this.waypointIndex = 0;
     if (this.ego.gear === 'P') {
       this.ego.gear = 'D';
@@ -281,7 +312,7 @@ export class CitySimulation {
     }
 
     if (options.teleportToLot) {
-      // Place ego cleanly in the parking aisle just past the bay, ready to reverse-park
+      // Place ego cleanly in the wide parking aisle just past the bay, ready to reverse-park
       this.ego.x = bay.approachX + 4.5;
       this.ego.z = bay.approachZ;
       this.ego.heading = 0; // Facing East along aisle
@@ -289,12 +320,23 @@ export class CitySimulation {
       this.ego.steering = 0;
       this.ego.zone = getZoneAt(this.ego.x, this.ego.z);
       this.ego.speedLimitKmh = getSpeedLimitAt(this.ego.x, this.ego.z);
+      const proj = projectToRoad(this.ego.x, this.ego.z, this.ego.heading);
+      this.ego.laneError = proj.signedRightLaneError;
+      this.ego.isOnRoad = proj.isOnRoad;
+      this.ego.hitBuilding = false;
+      this.ego.hitCurb = false;
     }
 
     this.mode = 'autopark';
     this.targetBayId = bay.id;
     this.destination = { x: bay.x, z: bay.z, label: `Auto-Park ${bay.label}` };
-    this.route = computeRoute(this.ego.x, this.ego.z, bay.approachX, bay.approachZ);
+    this.route = computeRoute(
+      this.ego.x,
+      this.ego.z,
+      bay.approachX,
+      bay.approachZ,
+      this.ego.heading,
+    );
     // Append the final bay pose as the terminal waypoint
     this.route.waypoints.push({
       x: bay.x,
@@ -390,12 +432,60 @@ export class CitySimulation {
     const safeDt = clamp(dt, 1 / 120, 0.1);
     const a = clamp(Math.round(action), 0, 5) as CityActionIndex;
 
-    // 1. Step ego kinematics (unless already parked)
+    this.ego.hitBuilding = false;
+    this.ego.hitCurb = false;
+
+    // 1. Step ego kinematics + 2D building & curb physics (unless already parked)
     if (this.mode === 'parked') {
       this.ego.speed = 0;
       this.ego.gear = 'P';
     } else {
       const nextPose = stepEgoKinematics(this.ego, a, safeDt);
+
+      // 1a. Solid circle-vs-AABB building collision resolution (0 wall penetration!)
+      const bCol = resolveBuildingCollision(nextPose.x, nextPose.z, 1.35);
+      if (bCol.hitBuilding) {
+        nextPose.x = bCol.x;
+        nextPose.z = bCol.z;
+        // Kill velocity into the wall & strongly damp impact speed
+        const vx = nextPose.speed * Math.cos(nextPose.heading);
+        const vz = nextPose.speed * Math.sin(nextPose.heading);
+        const vDotN = vx * bCol.normalX + vz * bCol.normalZ;
+        if (vDotN < 0) {
+          nextPose.speed *= 0.25;
+        } else {
+          nextPose.speed *= 0.25;
+        }
+        if (Math.abs(nextPose.speed) < 0.08) nextPose.speed = 0;
+        this.ego.hitBuilding = true;
+        this.collisions += 1;
+      }
+
+      // 1b. Drivable road-corridor projection & sidewalk/curb resistance
+      let proj = projectToRoad(nextPose.x, nextPose.z, nextPose.heading);
+      if (!proj.isOnRoad) {
+        this.ego.hitCurb = true;
+        nextPose.speed *= 0.65;
+        const penetration = -proj.distToCurb;
+        if (penetration > 0.8) {
+          const toRoadX = proj.nearestX - nextPose.x;
+          const toRoadZ = proj.nearestZ - nextPose.z;
+          const toRoadDist = Math.hypot(toRoadX, toRoadZ);
+          if (toRoadDist > 1e-4) {
+            const push = (penetration - 0.8) * 0.7;
+            nextPose.x = clamp(nextPose.x + (toRoadX / toRoadDist) * push, -115, 115);
+            nextPose.z = clamp(nextPose.z + (toRoadZ / toRoadDist) * push, -115, 115);
+            // Re-assert building non-penetration after curb pushback
+            const reCol = resolveBuildingCollision(nextPose.x, nextPose.z, 1.35);
+            if (reCol.hitBuilding) {
+              nextPose.x = reCol.x;
+              nextPose.z = reCol.z;
+            }
+            proj = projectToRoad(nextPose.x, nextPose.z, nextPose.heading);
+          }
+        }
+      }
+
       this.ego.x = nextPose.x;
       this.ego.z = nextPose.z;
       this.ego.heading = nextPose.heading;
@@ -403,6 +493,8 @@ export class CitySimulation {
       this.ego.steering = nextPose.steering;
       this.ego.zone = getZoneAt(this.ego.x, this.ego.z);
       this.ego.speedLimitKmh = getSpeedLimitAt(this.ego.x, this.ego.z);
+      this.ego.laneError = proj.signedRightLaneError;
+      this.ego.isOnRoad = proj.isOnRoad;
 
       if (this.ego.speed < -0.1 || ((a === 4 || a === 5) && this.ego.speed <= 0.15)) {
         this.ego.gear = 'R';
@@ -411,15 +503,27 @@ export class CitySimulation {
       }
     }
 
-    // 2. Advance route waypoint progression
+    // 2. Smooth route waypoint progression (advance within 5.5m or when passed along segment)
     while (this.waypointIndex < this.route.waypoints.length - 1) {
       const wp = this.route.waypoints[this.waypointIndex];
+      const nextWp = this.route.waypoints[this.waypointIndex + 1];
       const dist = Math.hypot(wp.x - this.ego.x, wp.z - this.ego.z);
-      if (dist < 4.5) {
+      if (dist < 5.5) {
         this.waypointIndex += 1;
-      } else {
-        break;
+        continue;
       }
+      const segX = nextWp.x - wp.x;
+      const segZ = nextWp.z - wp.z;
+      const segLenSq = segX * segX + segZ * segZ;
+      if (segLenSq > 1e-4) {
+        const projT = ((this.ego.x - wp.x) * segX + (this.ego.z - wp.z) * segZ) / segLenSq;
+        const distToNext = Math.hypot(nextWp.x - this.ego.x, nextWp.z - this.ego.z);
+        if (projT > 0.15 && distToNext < dist && dist < 14.0) {
+          this.waypointIndex += 1;
+          continue;
+        }
+      }
+      break;
     }
 
     // 3. Auto-Park completion check
@@ -466,13 +570,40 @@ export class CitySimulation {
       }
     }
 
-    // 6. Lightweight proximity / safety counters
+    // 6. Physical car-to-car separation & proximity / safety counters
     let hit = false;
     let near = false;
-    for (const car of this.npcCars) {
-      const d = Math.hypot(car.x - this.ego.x, car.z - this.ego.z);
-      if (d < 2.2) hit = true;
-      else if (d < 4.2) near = true;
+    if (this.mode !== 'parked') {
+      let separatedFromNpc = false;
+      for (const car of this.npcCars) {
+        const dx = this.ego.x - car.x;
+        const dz = this.ego.z - car.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 2.6) {
+          hit = true;
+          separatedFromNpc = true;
+          const nx = d > 1e-4 ? dx / d : Math.cos(this.ego.heading + Math.PI);
+          const nz = d > 1e-4 ? dz / d : Math.sin(this.ego.heading + Math.PI);
+          const push = 2.6 - d;
+          this.ego.x = clamp(this.ego.x + nx * push, -115, 115);
+          this.ego.z = clamp(this.ego.z + nz * push, -115, 115);
+          this.ego.speed *= 0.4;
+        } else if (d < 4.2) {
+          near = true;
+        }
+      }
+      if (separatedFromNpc) {
+        // Ensure NPC separation never pushes ego into a building
+        const bCol = resolveBuildingCollision(this.ego.x, this.ego.z, 1.35);
+        if (bCol.hitBuilding) {
+          this.ego.x = bCol.x;
+          this.ego.z = bCol.z;
+          this.ego.hitBuilding = true;
+        }
+        const postProj = projectToRoad(this.ego.x, this.ego.z, this.ego.heading);
+        this.ego.laneError = postProj.signedRightLaneError;
+        this.ego.isOnRoad = postProj.isOnRoad;
+      }
     }
     for (const ped of this.pedestrians) {
       const d = Math.hypot(ped.x - this.ego.x, ped.z - this.ego.z);

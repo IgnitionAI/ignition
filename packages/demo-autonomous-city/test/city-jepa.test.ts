@@ -1,6 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { generateJepaTopology, validateJepaArchitecture } from '@ignitionai/jepa';
-import { CitySimulation } from '../src/city/simulation.js';
+import { decodeQuantizedJepaBundle } from '@ignitionai/jepa/runtime';
+import { CitySimulation, normalizeAngle } from '../src/city/simulation.js';
 import {
   CITY_OBS_DIM,
   CityJepaEnv,
@@ -12,6 +16,9 @@ import {
   trainCityJepaPilot,
   type CityJepaTrainProgress,
 } from '../src/jepa/city-jepa-pilot.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const PRETRAINED_F16_PATH = resolve(__dirname, '../public/models/city-jepa.f16.jepa');
 
 describe('CityJepaEnv & Ignition JEPA Urban / Auto-Park Pilot', () => {
   it('generates a valid structured DeepSets JEPA topology with 0 tensor leaks', () => {
@@ -63,6 +70,85 @@ describe('CityJepaEnv & Ignition JEPA Urban / Auto-Park Pilot', () => {
     // Forward arc moves +X, reverse arc moves -X
     expect(arcs[0][4].x).toBeGreaterThan(snapshot.ego.x);
     expect(arcs[1][4].x).toBeLessThan(snapshot.ego.x);
+  });
+
+  it('loads pre-trained Float16 bundle and drives 180 ticks across Downtown -> Rocade -> School with 0 building collisions, >=95% on-road, mean |laneError| < 1.4m, and no erratic U-turns', () => {
+    const rawBytes = new Uint8Array(readFileSync(PRETRAINED_F16_PATH));
+    expect(rawBytes.byteLength).toBeGreaterThan(5_000);
+
+    const bundle = decodeQuantizedJepaBundle(rawBytes);
+    expect(bundle.topology.encoder.mode).toBe('structured');
+    expect(bundle.topology.encoder.obsDim).toBe(CITY_OBS_DIM);
+
+    const driver = createCityJepaDriver(bundle, {
+      initialProfile: 'comfort',
+      seed: 42,
+    });
+
+    const sim = new CitySimulation();
+    sim.setDestinationPoi('ring_road');
+
+    let buildingCollisions = 0;
+    let onRoadTicks = 0;
+    let totalTicks = 0;
+    let absLaneErrorSum = 0;
+    let erraticHeadingFlips = 0;
+    let totalDistanceMoved = 0;
+    let prevX = sim.ego.x;
+    let prevZ = sim.ego.z;
+    let prevHeading = sim.ego.heading;
+
+    for (let tick = 0; tick < 180; tick++) {
+      // Switch destination mid-drive: Downtown -> Rocade -> School
+      if (tick === 75) {
+        sim.setDestinationPoi('school');
+      } else if (tick === 135) {
+        sim.setDestinationPoi('residential');
+      }
+
+      const decision = driver.decide(sim);
+      expect(decision.action).toBeGreaterThanOrEqual(0);
+      expect(decision.action).toBeLessThanOrEqual(5);
+      expect(decision.selectedArc.length).toBeGreaterThan(1);
+      expect(Number.isFinite(decision.bestEnergy)).toBe(true);
+
+      for (let r = 0; r < 3; r++) {
+        sim.step(decision.action, 1 / 30);
+        totalTicks += 1;
+        if (sim.ego.hitBuilding) buildingCollisions += 1;
+        if (sim.ego.isOnRoad) onRoadTicks += 1;
+        absLaneErrorSum += Math.abs(sim.ego.laneError);
+      }
+
+      const stepHeadingDelta = Math.abs(normalizeAngle(sim.ego.heading - prevHeading));
+      // A genuine erratic flip / instant U-turn on a single 0.1s macro-step would exceed ~0.9 rad
+      if (stepHeadingDelta > 0.9) {
+        erraticHeadingFlips += 1;
+      }
+
+      totalDistanceMoved += Math.hypot(sim.ego.x - prevX, sim.ego.z - prevZ);
+      prevX = sim.ego.x;
+      prevZ = sim.ego.z;
+      prevHeading = sim.ego.heading;
+    }
+
+    const onRoadPct = onRoadTicks / Math.max(1, totalTicks);
+    const meanAbsLaneError = absLaneErrorSum / Math.max(1, totalTicks);
+    const telemetry = driver.getTelemetry();
+
+    console.info(
+      `[city-jepa.test] 180-tick Float16 drive: dist=${totalDistanceMoved.toFixed(1)}m | hitBuilding=${buildingCollisions} | onRoad=${(onRoadPct * 100).toFixed(1)}% | mean|laneError|=${meanAbsLaneError.toFixed(3)}m | erraticFlips=${erraticHeadingFlips} | avgPlanMs=${telemetry.avgPlanMs}ms | retrained=${telemetry.retrainedCount}`,
+    );
+
+    expect(totalDistanceMoved).toBeGreaterThan(40);
+    expect(buildingCollisions).toBe(0);
+    expect(onRoadPct).toBeGreaterThanOrEqual(0.95);
+    expect(meanAbsLaneError).toBeLessThan(1.4);
+    expect(erraticHeadingFlips).toBe(0);
+    expect(telemetry.avgPlanMs).toBeLessThan(15);
+    expect(telemetry.retrainedCount).toBe(0);
+
+    driver.dispose();
   });
 
   it('trains one frozen JEPA world model and plans multi-zone routes, hazards, profile switches, and Auto-Park with 0 retraining and avgPlanMs < 15ms', async () => {
@@ -134,7 +220,7 @@ describe('CityJepaEnv & Ignition JEPA Urban / Auto-Park Pilot', () => {
     // 4. Injected forced red light reaction
     sim.reset();
     sim.ego.x = -14;
-    sim.ego.z = 0;
+    sim.ego.z = -2.1;
     sim.ego.heading = 0;
     sim.ego.speed = 8.0;
     sim.setDestinationPoi('ring_road');

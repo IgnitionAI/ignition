@@ -16,16 +16,16 @@ const outPath = resolve(__dirname, '../public/models/city-jepa.f16.jepa');
 
 async function main() {
   const t0 = performance.now();
-  console.log('[pretrain-city-jepa] Starting native tfjs-node training (120 episodes, 1500 updates)...');
+  console.log('[pretrain-city-jepa] Starting native tfjs-node training (200 episodes, 3000 updates)...');
 
   const result = await trainCityJepaPilot({
-    episodes: 120,
+    episodes: 200,
     maxStepsPerEpisode: 65,
-    trainSteps: 1500,
+    trainSteps: 3000,
     batchSize: 32,
     seed: 42,
     onProgress: (p) => {
-      if (p.phase === 'training' && (p.step % 250 === 0 || p.step === p.totalSteps)) {
+      if (p.phase === 'training' && (p.step % 500 === 0 || p.step === p.totalSteps)) {
         console.log(
           `  step ${p.step}/${p.totalSteps} | pred=${p.metrics?.predLoss.toFixed(4)} | cost=${p.metrics?.costLoss.toFixed(4)} | hazard=${p.metrics?.hazardLoss.toFixed(4)} | std=${p.metrics?.latentStd.toFixed(3)}`,
         );

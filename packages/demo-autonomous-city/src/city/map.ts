@@ -248,7 +248,7 @@ function seg(
     id: `${from}__${to}`,
     from,
     to,
-    width: opts.width ?? (zone === 'ring_road' ? 12 : zone === 'downtown' ? 9 : 8),
+    width: opts.width ?? (zone === 'ring_road' ? 14 : zone === 'downtown' ? 12 : 10),
     lanes: opts.lanes ?? 2,
     speedLimitKmh: opts.speedLimitKmh ?? ZONE_SPEED_LIMITS_KMH[zone],
     zone,
@@ -276,81 +276,81 @@ const SEGMENTS: RoadSegment[] = [
   seg('dt_e', 'dt_se'),
 
   // East Roundabout loop + connectors
-  seg('rb_e_w', 'rb_e_s', { isRoundabout: true, speedLimitKmh: 40, width: 8 }),
-  seg('rb_e_s', 'rb_e_e', { isRoundabout: true, speedLimitKmh: 40, width: 8 }),
-  seg('rb_e_e', 'rb_e_n', { isRoundabout: true, speedLimitKmh: 40, width: 8 }),
-  seg('rb_e_n', 'rb_e_w', { isRoundabout: true, speedLimitKmh: 40, width: 8 }),
-  seg('dt_e', 'rb_e_w', { speedLimitKmh: 45, width: 9 }),
-  seg('rb_e_e', 'rr_e', { speedLimitKmh: 70, width: 10, zone: 'ring_road' }),
-  seg('rb_e_n', 'res_e', { speedLimitKmh: 40, width: 8 }),
-  seg('rb_e_s', 'com_e', { speedLimitKmh: 40, width: 8 }),
+  seg('rb_e_w', 'rb_e_s', { isRoundabout: true, speedLimitKmh: 40, width: 10 }),
+  seg('rb_e_s', 'rb_e_e', { isRoundabout: true, speedLimitKmh: 40, width: 10 }),
+  seg('rb_e_e', 'rb_e_n', { isRoundabout: true, speedLimitKmh: 40, width: 10 }),
+  seg('rb_e_n', 'rb_e_w', { isRoundabout: true, speedLimitKmh: 40, width: 10 }),
+  seg('dt_e', 'rb_e_w', { speedLimitKmh: 45, width: 12 }),
+  seg('rb_e_e', 'rr_e', { speedLimitKmh: 70, width: 12, zone: 'ring_road' }),
+  seg('rb_e_n', 'res_e', { speedLimitKmh: 40, width: 10 }),
+  seg('rb_e_s', 'com_e', { speedLimitKmh: 40, width: 10 }),
 
   // West Roundabout loop + connectors
-  seg('rb_w_e', 'rb_w_n', { isRoundabout: true, speedLimitKmh: 40, width: 8 }),
-  seg('rb_w_n', 'rb_w_w', { isRoundabout: true, speedLimitKmh: 40, width: 8 }),
-  seg('rb_w_w', 'rb_w_s', { isRoundabout: true, speedLimitKmh: 40, width: 8 }),
-  seg('rb_w_s', 'rb_w_e', { isRoundabout: true, speedLimitKmh: 40, width: 8 }),
-  seg('dt_w', 'rb_w_e', { speedLimitKmh: 45, width: 9 }),
-  seg('rb_w_w', 'rr_w', { speedLimitKmh: 70, width: 10, zone: 'ring_road' }),
-  seg('rb_w_n', 'res_w', { speedLimitKmh: 40, width: 8 }),
-  seg('rb_w_s', 'com_w', { speedLimitKmh: 40, width: 8 }),
+  seg('rb_w_e', 'rb_w_n', { isRoundabout: true, speedLimitKmh: 40, width: 10 }),
+  seg('rb_w_n', 'rb_w_w', { isRoundabout: true, speedLimitKmh: 40, width: 10 }),
+  seg('rb_w_w', 'rb_w_s', { isRoundabout: true, speedLimitKmh: 40, width: 10 }),
+  seg('rb_w_s', 'rb_w_e', { isRoundabout: true, speedLimitKmh: 40, width: 10 }),
+  seg('dt_w', 'rb_w_e', { speedLimitKmh: 45, width: 12 }),
+  seg('rb_w_w', 'rr_w', { speedLimitKmh: 70, width: 12, zone: 'ring_road' }),
+  seg('rb_w_n', 'res_w', { speedLimitKmh: 40, width: 10 }),
+  seg('rb_w_s', 'com_w', { speedLimitKmh: 40, width: 10 }),
 
   // Downtown <-> North Residential & School connectors
-  seg('dt_nw', 'res_w', { zone: 'residential_school' }),
-  seg('dt_n', 'res_c', { zone: 'residential_school' }),
-  seg('dt_ne', 'res_e', { zone: 'residential_school' }),
+  seg('dt_nw', 'res_w', { zone: 'residential_school', width: 11 }),
+  seg('dt_n', 'res_c', { zone: 'residential_school', width: 11 }),
+  seg('dt_ne', 'res_e', { zone: 'residential_school', width: 11 }),
 
   // North Residential & School grid
-  seg('res_w', 'res_c', { zone: 'residential_school', speedLimitKmh: 30 }),
-  seg('res_c', 'res_e', { zone: 'residential_school', speedLimitKmh: 30 }),
-  seg('res_w', 'res_nw', { zone: 'residential_school', speedLimitKmh: 30 }),
-  seg('res_c', 'res_nc', { zone: 'residential_school', speedLimitKmh: 30 }),
-  seg('res_e', 'res_ne', { zone: 'residential_school', speedLimitKmh: 30 }),
-  seg('res_nw', 'res_nc', { zone: 'residential_school', speedLimitKmh: 30 }),
-  seg('res_nc', 'res_ne', { zone: 'residential_school', speedLimitKmh: 30 }),
-  seg('res_nc', 'rr_n', { zone: 'ring_road', speedLimitKmh: 65, width: 9 }),
+  seg('res_w', 'res_c', { zone: 'residential_school', speedLimitKmh: 30, width: 10 }),
+  seg('res_c', 'res_e', { zone: 'residential_school', speedLimitKmh: 30, width: 10 }),
+  seg('res_w', 'res_nw', { zone: 'residential_school', speedLimitKmh: 30, width: 10 }),
+  seg('res_c', 'res_nc', { zone: 'residential_school', speedLimitKmh: 30, width: 10 }),
+  seg('res_e', 'res_ne', { zone: 'residential_school', speedLimitKmh: 30, width: 10 }),
+  seg('res_nw', 'res_nc', { zone: 'residential_school', speedLimitKmh: 30, width: 10 }),
+  seg('res_nc', 'res_ne', { zone: 'residential_school', speedLimitKmh: 30, width: 10 }),
+  seg('res_nc', 'rr_n', { zone: 'ring_road', speedLimitKmh: 65, width: 12 }),
 
   // Downtown <-> South Commercial & Parking connectors
-  seg('dt_sw', 'com_w', { zone: 'commercial_parking' }),
-  seg('dt_s', 'com_c', { zone: 'commercial_parking' }),
-  seg('dt_se', 'com_e', { zone: 'commercial_parking' }),
+  seg('dt_sw', 'com_w', { zone: 'commercial_parking', width: 11 }),
+  seg('dt_s', 'com_c', { zone: 'commercial_parking', width: 11 }),
+  seg('dt_se', 'com_e', { zone: 'commercial_parking', width: 11 }),
 
-  // South Commercial & Parking streets + parking aisle
-  seg('com_w', 'com_c', { zone: 'commercial_parking', speedLimitKmh: 30 }),
-  seg('com_c', 'com_e', { zone: 'commercial_parking', speedLimitKmh: 30 }),
-  seg('com_c', 'park_c', { zone: 'commercial_parking', speedLimitKmh: 20, isParkingAisle: true, width: 7 }),
-  seg('park_w', 'park_c', { zone: 'commercial_parking', speedLimitKmh: 20, isParkingAisle: true, width: 7 }),
-  seg('park_c', 'park_e', { zone: 'commercial_parking', speedLimitKmh: 20, isParkingAisle: true, width: 7 }),
-  seg('com_w', 'park_w', { zone: 'commercial_parking', speedLimitKmh: 20, isParkingAisle: true, width: 7 }),
-  seg('com_e', 'park_e', { zone: 'commercial_parking', speedLimitKmh: 20, isParkingAisle: true, width: 7 }),
-  seg('com_w', 'com_sw', { zone: 'commercial_parking', speedLimitKmh: 30 }),
-  seg('com_e', 'com_se', { zone: 'commercial_parking', speedLimitKmh: 30 }),
-  seg('com_sw', 'com_s', { zone: 'commercial_parking', speedLimitKmh: 30 }),
-  seg('com_s', 'com_se', { zone: 'commercial_parking', speedLimitKmh: 30 }),
-  seg('com_s', 'rr_s', { zone: 'ring_road', speedLimitKmh: 65, width: 9 }),
+  // South Commercial & Parking streets + wide parking aisle apron
+  seg('com_w', 'com_c', { zone: 'commercial_parking', speedLimitKmh: 30, width: 11 }),
+  seg('com_c', 'com_e', { zone: 'commercial_parking', speedLimitKmh: 30, width: 11 }),
+  seg('com_c', 'park_c', { zone: 'commercial_parking', speedLimitKmh: 20, isParkingAisle: true, width: 11 }),
+  seg('park_w', 'park_c', { zone: 'commercial_parking', speedLimitKmh: 20, isParkingAisle: true, width: 11 }),
+  seg('park_c', 'park_e', { zone: 'commercial_parking', speedLimitKmh: 20, isParkingAisle: true, width: 11 }),
+  seg('com_w', 'park_w', { zone: 'commercial_parking', speedLimitKmh: 20, isParkingAisle: true, width: 11 }),
+  seg('com_e', 'park_e', { zone: 'commercial_parking', speedLimitKmh: 20, isParkingAisle: true, width: 11 }),
+  seg('com_w', 'com_sw', { zone: 'commercial_parking', speedLimitKmh: 30, width: 10 }),
+  seg('com_e', 'com_se', { zone: 'commercial_parking', speedLimitKmh: 30, width: 10 }),
+  seg('com_sw', 'com_s', { zone: 'commercial_parking', speedLimitKmh: 30, width: 10 }),
+  seg('com_s', 'com_se', { zone: 'commercial_parking', speedLimitKmh: 30, width: 10 }),
+  seg('com_s', 'rr_s', { zone: 'ring_road', speedLimitKmh: 65, width: 12 }),
 
   // Rocade Périphérique 16-segment loop (90 km/h, 2-lane express)
-  seg('rr_e', 'rr_ene', { zone: 'ring_road', speedLimitKmh: 90, width: 12 }),
-  seg('rr_ene', 'rr_ne', { zone: 'ring_road', speedLimitKmh: 90, width: 12 }),
-  seg('rr_ne', 'rr_nne', { zone: 'ring_road', speedLimitKmh: 90, width: 12 }),
-  seg('rr_nne', 'rr_n', { zone: 'ring_road', speedLimitKmh: 90, width: 12 }),
-  seg('rr_n', 'rr_nnw', { zone: 'ring_road', speedLimitKmh: 90, width: 12 }),
-  seg('rr_nnw', 'rr_nw', { zone: 'ring_road', speedLimitKmh: 90, width: 12 }),
-  seg('rr_nw', 'rr_wnw', { zone: 'ring_road', speedLimitKmh: 90, width: 12 }),
-  seg('rr_wnw', 'rr_w', { zone: 'ring_road', speedLimitKmh: 90, width: 12 }),
-  seg('rr_w', 'rr_wsw', { zone: 'ring_road', speedLimitKmh: 90, width: 12 }),
-  seg('rr_wsw', 'rr_sw', { zone: 'ring_road', speedLimitKmh: 90, width: 12 }),
-  seg('rr_sw', 'rr_ssw', { zone: 'ring_road', speedLimitKmh: 90, width: 12 }),
-  seg('rr_ssw', 'rr_s', { zone: 'ring_road', speedLimitKmh: 90, width: 12 }),
-  seg('rr_s', 'rr_sse', { zone: 'ring_road', speedLimitKmh: 90, width: 12 }),
-  seg('rr_sse', 'rr_se', { zone: 'ring_road', speedLimitKmh: 90, width: 12 }),
-  seg('rr_se', 'rr_ese', { zone: 'ring_road', speedLimitKmh: 90, width: 12 }),
-  seg('rr_ese', 'rr_e', { zone: 'ring_road', speedLimitKmh: 90, width: 12 }),
+  seg('rr_e', 'rr_ene', { zone: 'ring_road', speedLimitKmh: 90, width: 14 }),
+  seg('rr_ene', 'rr_ne', { zone: 'ring_road', speedLimitKmh: 90, width: 14 }),
+  seg('rr_ne', 'rr_nne', { zone: 'ring_road', speedLimitKmh: 90, width: 14 }),
+  seg('rr_nne', 'rr_n', { zone: 'ring_road', speedLimitKmh: 90, width: 14 }),
+  seg('rr_n', 'rr_nnw', { zone: 'ring_road', speedLimitKmh: 90, width: 14 }),
+  seg('rr_nnw', 'rr_nw', { zone: 'ring_road', speedLimitKmh: 90, width: 14 }),
+  seg('rr_nw', 'rr_wnw', { zone: 'ring_road', speedLimitKmh: 90, width: 14 }),
+  seg('rr_wnw', 'rr_w', { zone: 'ring_road', speedLimitKmh: 90, width: 14 }),
+  seg('rr_w', 'rr_wsw', { zone: 'ring_road', speedLimitKmh: 90, width: 14 }),
+  seg('rr_wsw', 'rr_sw', { zone: 'ring_road', speedLimitKmh: 90, width: 14 }),
+  seg('rr_sw', 'rr_ssw', { zone: 'ring_road', speedLimitKmh: 90, width: 14 }),
+  seg('rr_ssw', 'rr_s', { zone: 'ring_road', speedLimitKmh: 90, width: 14 }),
+  seg('rr_s', 'rr_sse', { zone: 'ring_road', speedLimitKmh: 90, width: 14 }),
+  seg('rr_sse', 'rr_se', { zone: 'ring_road', speedLimitKmh: 90, width: 14 }),
+  seg('rr_se', 'rr_ese', { zone: 'ring_road', speedLimitKmh: 90, width: 14 }),
+  seg('rr_ese', 'rr_e', { zone: 'ring_road', speedLimitKmh: 90, width: 14 }),
 ];
 
 const ROUNDABOUTS: RoundaboutSpec[] = [
-  { id: 'rb_east', x: 62, z: 0, radius: 10, roadWidth: 8 },
-  { id: 'rb_west', x: -62, z: 0, radius: 10, roadWidth: 8 },
+  { id: 'rb_east', x: 62, z: 0, radius: 10, roadWidth: 10 },
+  { id: 'rb_west', x: -62, z: 0, radius: 10, roadWidth: 10 },
 ];
 
 // 4 downtown traffic-light intersections
@@ -484,48 +484,49 @@ const CROSSWALKS: CityCrosswalk[] = [
 ];
 
 // Buildings, storefronts, school, mall, residential houses, and urban trees
+// Positioned with generous sidewalk + corner setback (~2.5-3.5m clear of widened roads)
 const BUILDINGS: CityBuilding[] = [
-  // Downtown quadrant NW (-14, 14)
-  { id: 'b_dt_nw_1', x: -17, z: 17, w: 9, d: 9, h: 20, kind: 'office', color: '#334155' },
-  { id: 'b_dt_nw_2', x: -9, z: 11, w: 7, d: 8, h: 13, kind: 'shop', color: '#3b82f6' },
-  // Downtown quadrant NE (14, 14)
-  { id: 'b_dt_ne_1', x: 16, z: 16, w: 10, d: 10, h: 24, kind: 'office', color: '#1e293b' },
-  { id: 'b_dt_ne_2', x: 9, z: 10, w: 6, d: 7, h: 11, kind: 'shop', color: '#0ea5e9' },
-  // Downtown quadrant SW (-14, -14)
-  { id: 'b_dt_sw_1', x: -16, z: -15, w: 10, d: 9, h: 18, kind: 'office', color: '#334155' },
-  { id: 'b_dt_sw_2', x: -9, z: -10, w: 6, d: 6, h: 10, kind: 'shop', color: '#6366f1' },
-  // Downtown quadrant SE (14, -14)
-  { id: 'b_dt_se_1', x: 16, z: -16, w: 9, d: 10, h: 22, kind: 'office', color: '#1e293b' },
-  { id: 'b_dt_se_2', x: 9, z: -10, w: 6, d: 6, h: 12, kind: 'shop', color: '#14b8a6' },
+  // Downtown quadrant NW (safe interior x in [-19.5, -8.5], z in [8.5, 19.5])
+  { id: 'b_dt_nw_1', x: -16.2, z: 16.2, w: 6.5, d: 6.5, h: 20, kind: 'office', color: '#334155' },
+  { id: 'b_dt_nw_2', x: -11.2, z: 11.4, w: 5.0, d: 5.2, h: 13, kind: 'shop', color: '#3b82f6' },
+  // Downtown quadrant NE (safe interior x in [8.5, 19.5], z in [8.5, 19.5])
+  { id: 'b_dt_ne_1', x: 16.2, z: 16.2, w: 6.5, d: 6.5, h: 24, kind: 'office', color: '#1e293b' },
+  { id: 'b_dt_ne_2', x: 11.2, z: 11.4, w: 5.0, d: 5.2, h: 11, kind: 'shop', color: '#0ea5e9' },
+  // Downtown quadrant SW (safe interior x in [-19.5, -8.5], z in [-19.5, -8.5])
+  { id: 'b_dt_sw_1', x: -16.2, z: -16.2, w: 6.5, d: 6.5, h: 18, kind: 'office', color: '#334155' },
+  { id: 'b_dt_sw_2', x: -11.2, z: -11.4, w: 5.0, d: 5.2, h: 10, kind: 'shop', color: '#6366f1' },
+  // Downtown quadrant SE (safe interior x in [8.5, 19.5], z in [-19.5, -8.5])
+  { id: 'b_dt_se_1', x: 16.2, z: -16.2, w: 6.5, d: 6.5, h: 22, kind: 'office', color: '#1e293b' },
+  { id: 'b_dt_se_2', x: 11.2, z: -11.4, w: 5.0, d: 5.2, h: 12, kind: 'shop', color: '#14b8a6' },
   // Downtown outer blocks (west & east flanks before roundabouts)
-  { id: 'b_dt_flank_nw', x: -42, z: 18, w: 10, d: 12, h: 14, kind: 'office', color: '#475569' },
-  { id: 'b_dt_flank_sw', x: -42, z: -18, w: 10, d: 12, h: 12, kind: 'shop', color: '#475569' },
-  { id: 'b_dt_flank_ne', x: 42, z: 18, w: 10, d: 12, h: 15, kind: 'office', color: '#334155' },
-  { id: 'b_dt_flank_se', x: 42, z: -18, w: 10, d: 12, h: 13, kind: 'shop', color: '#475569' },
+  { id: 'b_dt_flank_nw', x: -42, z: 18, w: 8.5, d: 10, h: 14, kind: 'office', color: '#475569' },
+  { id: 'b_dt_flank_sw', x: -42, z: -18, w: 8.5, d: 10, h: 12, kind: 'shop', color: '#475569' },
+  { id: 'b_dt_flank_ne', x: 42, z: 18, w: 8.5, d: 10, h: 15, kind: 'office', color: '#334155' },
+  { id: 'b_dt_flank_se', x: 42, z: -18, w: 8.5, d: 10, h: 13, kind: 'shop', color: '#475569' },
 
-  // North Residential & École Nord (z in [40, 78])
-  { id: 'b_school_main', x: -18, z: 63, w: 20, d: 9, h: 7.5, kind: 'school', color: '#f59e0b', label: 'ÉCOLE NORD' },
-  { id: 'b_res_n_1', x: 14, z: 63, w: 9, d: 8, h: 6.5, kind: 'residential', color: '#64748b' },
-  { id: 'b_res_n_2', x: 26, z: 63, w: 8, d: 8, h: 6, kind: 'residential', color: '#78716c' },
-  { id: 'b_res_n_3', x: -16, z: 42, w: 9, d: 7, h: 6, kind: 'residential', color: '#64748b' },
-  { id: 'b_res_n_4', x: 16, z: 42, w: 9, d: 7, h: 6.5, kind: 'residential', color: '#78716c' },
-  { id: 'b_res_n_5', x: -50, z: 63, w: 10, d: 9, h: 6, kind: 'residential', color: '#64748b' },
-  { id: 'b_res_n_6', x: 50, z: 63, w: 10, d: 9, h: 6.5, kind: 'residential', color: '#78716c' },
+  // North Residential & École Nord (z in [38, 78])
+  { id: 'b_school_main', x: -18, z: 63, w: 16, d: 5.0, h: 7.5, kind: 'school', color: '#f59e0b', label: 'ÉCOLE NORD' },
+  { id: 'b_res_n_1', x: 13.5, z: 63, w: 7.5, d: 5.0, h: 6.5, kind: 'residential', color: '#64748b' },
+  { id: 'b_res_n_2', x: 24.5, z: 63, w: 7.5, d: 5.0, h: 6, kind: 'residential', color: '#78716c' },
+  { id: 'b_res_n_3', x: -16, z: 41.5, w: 8.5, d: 5.5, h: 6, kind: 'residential', color: '#64748b' },
+  { id: 'b_res_n_4', x: 16, z: 41.5, w: 8.5, d: 5.5, h: 6.5, kind: 'residential', color: '#78716c' },
+  { id: 'b_res_n_5', x: -51, z: 63, w: 9, d: 7, h: 6, kind: 'residential', color: '#64748b' },
+  { id: 'b_res_n_6', x: 51, z: 63, w: 9, d: 7, h: 6.5, kind: 'residential', color: '#78716c' },
 
-  // South Commercial Center & Residential (z in [-84, -40])
-  { id: 'b_mall_main', x: 0, z: -81, w: 46, d: 8, h: 8.5, kind: 'mall', color: '#0f766e', label: 'CENTRE COMMERCIAL' },
-  { id: 'b_res_s_1', x: -16, z: -40, w: 9, d: 7, h: 6, kind: 'residential', color: '#64748b' },
-  { id: 'b_res_s_2', x: 16, z: -40, w: 9, d: 7, h: 6, kind: 'residential', color: '#78716c' },
-  { id: 'b_res_s_3', x: -50, z: -62, w: 10, d: 12, h: 6.5, kind: 'residential', color: '#64748b' },
-  { id: 'b_res_s_4', x: 50, z: -62, w: 10, d: 12, h: 6.5, kind: 'residential', color: '#78716c' },
+  // South Commercial Center & Residential (z in [-86, -38])
+  { id: 'b_mall_main', x: 0, z: -83, w: 46, d: 6.0, h: 8.5, kind: 'mall', color: '#0f766e', label: 'CENTRE COMMERCIAL' },
+  { id: 'b_res_s_1', x: -16, z: -39.5, w: 8.5, d: 5.5, h: 6, kind: 'residential', color: '#64748b' },
+  { id: 'b_res_s_2', x: 16, z: -39.5, w: 8.5, d: 5.5, h: 6, kind: 'residential', color: '#78716c' },
+  { id: 'b_res_s_3', x: -51, z: -62, w: 9, d: 10, h: 6.5, kind: 'residential', color: '#64748b' },
+  { id: 'b_res_s_4', x: 51, z: -62, w: 9, d: 10, h: 6.5, kind: 'residential', color: '#78716c' },
 
   // Urban greenery & roundabout centerpiece trees
-  { id: 'tree_rb_e', x: 62, z: 0, w: 5, d: 5, h: 6, kind: 'tree', color: '#10b981' },
-  { id: 'tree_rb_w', x: -62, z: 0, w: 5, d: 5, h: 6, kind: 'tree', color: '#10b981' },
-  { id: 'tree_school_1', x: -30, z: 63, w: 3.5, d: 3.5, h: 5, kind: 'tree', color: '#22c55e' },
-  { id: 'tree_school_2', x: -5, z: 63, w: 3.5, d: 3.5, h: 5, kind: 'tree', color: '#22c55e' },
-  { id: 'tree_mall_w', x: -30, z: -68, w: 3.5, d: 3.5, h: 5, kind: 'tree', color: '#22c55e' },
-  { id: 'tree_mall_e', x: 30, z: -68, w: 3.5, d: 3.5, h: 5, kind: 'tree', color: '#22c55e' },
+  { id: 'tree_rb_e', x: 62, z: 0, w: 3.6, d: 3.6, h: 6, kind: 'tree', color: '#10b981' },
+  { id: 'tree_rb_w', x: -62, z: 0, w: 3.6, d: 3.6, h: 6, kind: 'tree', color: '#10b981' },
+  { id: 'tree_school_1', x: -29, z: 63, w: 2.8, d: 2.8, h: 5, kind: 'tree', color: '#22c55e' },
+  { id: 'tree_school_2', x: -7, z: 63, w: 2.8, d: 2.8, h: 5, kind: 'tree', color: '#22c55e' },
+  { id: 'tree_mall_w', x: -31.5, z: -69, w: 2.8, d: 2.8, h: 5, kind: 'tree', color: '#22c55e' },
+  { id: 'tree_mall_e', x: 31.5, z: -69, w: 2.8, d: 2.8, h: 5, kind: 'tree', color: '#22c55e' },
 ];
 
 const POIS: CityPoi[] = [
@@ -633,6 +634,362 @@ for (const segment of SEGMENTS) {
   }
 }
 
+export interface RoadProjection {
+  isOnRoad: boolean;
+  isInParkingLot: boolean;
+  distFromCenterline: number;
+  signedRightLaneError: number;
+  roadHeading: number;
+  halfWidth: number;
+  distToCurb: number;
+  nearestX: number;
+  nearestZ: number;
+}
+
+export interface BuildingCollisionResult {
+  x: number;
+  z: number;
+  hitBuilding: boolean;
+  normalX: number;
+  normalZ: number;
+}
+
+const PARKING_LOT_BOUNDS = {
+  minX: -32,
+  maxX: 32,
+  minZ: -76,
+  maxZ: -52,
+} as const;
+
+function clampVal(v: number, lo: number, hi: number): number {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+/**
+ * Project world point (x, z) onto the nearest drivable surface:
+ * all road segments, both circular roundabouts, and the South parking lot.
+ *
+ * When `heading` is provided, aligns `roadHeading` with the travel direction
+ * closest to `heading` on two-way roads and computes `signedRightLaneError`
+ * relative to the right-hand lane center (+2.1m city streets, +2.6m Rocade).
+ */
+export function projectToRoad(x: number, z: number, heading?: number): RoadProjection {
+  const hasHeading = heading !== undefined && Number.isFinite(heading);
+  const headX = hasHeading ? Math.cos(heading!) : 0;
+  const headZ = hasHeading ? Math.sin(heading!) : 0;
+
+  let bestOnRoad: {
+    score: number;
+    proj: RoadProjection;
+  } | null = null;
+
+  let bestOffRoad: {
+    distToCurb: number;
+    proj: RoadProjection;
+  } | null = null;
+
+  const considerCandidate = (
+    proj: RoadProjection,
+    alignment: number,
+  ) => {
+    if (proj.distToCurb >= 0) {
+      // Among on-road candidates, prefer one aligned with heading & close to centerline
+      const score = proj.distFromCenterline - (hasHeading ? 2.5 * alignment : 0);
+      if (!bestOnRoad || score < bestOnRoad.score) {
+        bestOnRoad = { score, proj };
+      }
+    } else {
+      // Among off-road candidates, prefer the one closest to the road edge (largest distToCurb)
+      if (!bestOffRoad || proj.distToCurb > bestOffRoad.distToCurb) {
+        bestOffRoad = { distToCurb: proj.distToCurb, proj };
+      }
+    }
+  };
+
+  // 1. Check all non-roundabout road segments
+  for (const segment of SEGMENTS) {
+    if (segment.isRoundabout) continue;
+    const a = NODE_BY_ID[segment.from];
+    const b = NODE_BY_ID[segment.to];
+    if (!a || !b) continue;
+
+    const abX = b.x - a.x;
+    const abZ = b.z - a.z;
+    const lenSq = abX * abX + abZ * abZ;
+    if (lenSq < 1e-6) continue;
+    const len = Math.sqrt(lenSq);
+
+    const t = clampVal(((x - a.x) * abX + (z - a.z) * abZ) / lenSq, 0, 1);
+    const nearestX = a.x + abX * t;
+    const nearestZ = a.z + abZ * t;
+    const distFromCenterline = Math.hypot(x - nearestX, z - nearestZ);
+    const halfWidth = segment.width * 0.5;
+    const distToCurb = halfWidth - distFromCenterline;
+
+    let dirX = abX / len;
+    let dirZ = abZ / len;
+    let alignment = 0;
+    if (hasHeading) {
+      const dot = dirX * headX + dirZ * headZ;
+      if (segment.bidirectional && dot < 0) {
+        dirX = -dirX;
+        dirZ = -dirZ;
+      }
+      alignment = Math.abs(dot);
+    }
+
+    const roadHeading = Math.atan2(dirZ, dirX);
+    // Right normal for dir = (dx, dz) in +X East / +Z North is (dz, -dx)
+    const rightNormX = dirZ;
+    const rightNormZ = -dirX;
+    const lateralRight = (x - nearestX) * rightNormX + (z - nearestZ) * rightNormZ;
+    const targetRightOffset = segment.zone === 'ring_road' ? 2.6 : 2.1;
+    const signedRightLaneError = lateralRight - targetRightOffset;
+
+    considerCandidate(
+      {
+        isOnRoad: distToCurb >= 0,
+        isInParkingLot: false,
+        distFromCenterline,
+        signedRightLaneError,
+        roadHeading,
+        halfWidth,
+        distToCurb,
+        nearestX,
+        nearestZ,
+      },
+      alignment,
+    );
+  }
+
+  // 2. Check both circular roundabouts
+  for (const rb of ROUNDABOUTS) {
+    const rx = x - rb.x;
+    const rz = z - rb.z;
+    const r = Math.hypot(rx, rz);
+    const ux = r > 1e-4 ? rx / r : 1;
+    const uz = r > 1e-4 ? rz / r : 0;
+
+    const nearestX = rb.x + ux * rb.radius;
+    const nearestZ = rb.z + uz * rb.radius;
+    const distFromCenterline = Math.abs(r - rb.radius);
+    const halfWidth = rb.roadWidth * 0.5;
+    const distToCurb = halfWidth - distFromCenterline;
+
+    // Counter-clockwise tangent in +X East / +Z North is (-uz, ux)
+    let dirX = -uz;
+    let dirZ = ux;
+    let alignment = 0;
+    if (hasHeading) {
+      const dot = dirX * headX + dirZ * headZ;
+      if (dot < 0) {
+        dirX = -dirX;
+        dirZ = -dirZ;
+      }
+      alignment = Math.abs(dot);
+    }
+
+    const roadHeading = Math.atan2(dirZ, dirX);
+    const rightNormX = dirZ;
+    const rightNormZ = -dirX;
+    const lateralRight = (x - nearestX) * rightNormX + (z - nearestZ) * rightNormZ;
+    const signedRightLaneError = lateralRight - 2.1;
+
+    considerCandidate(
+      {
+        isOnRoad: distToCurb >= 0,
+        isInParkingLot: false,
+        distFromCenterline,
+        signedRightLaneError,
+        roadHeading,
+        halfWidth,
+        distToCurb,
+        nearestX,
+        nearestZ,
+      },
+      alignment,
+    );
+  }
+
+  // 3. Check the South commercial parking lot (x in [-30, 30], z in [-76, -54])
+  const isInParkingLot =
+    x >= PARKING_LOT_BOUNDS.minX &&
+    x <= PARKING_LOT_BOUNDS.maxX &&
+    z >= PARKING_LOT_BOUNDS.minZ &&
+    z <= PARKING_LOT_BOUNDS.maxZ;
+
+  const chosen: RoadProjection | null =
+    (bestOnRoad as { score: number; proj: RoadProjection } | null)?.proj ??
+    (bestOffRoad as { distToCurb: number; proj: RoadProjection } | null)?.proj ??
+    null;
+
+  if (isInParkingLot) {
+    const distToLotEdge = Math.min(
+      x - PARKING_LOT_BOUNDS.minX,
+      PARKING_LOT_BOUNDS.maxX - x,
+      z - PARKING_LOT_BOUNDS.minZ,
+      PARKING_LOT_BOUNDS.maxZ - z,
+    );
+    if (chosen) {
+      return {
+        ...chosen,
+        isOnRoad: true,
+        isInParkingLot: true,
+        distToCurb: Math.max(chosen.distToCurb, distToLotEdge),
+      };
+    }
+    return {
+      isOnRoad: true,
+      isInParkingLot: true,
+      distFromCenterline: 0,
+      signedRightLaneError: 0,
+      roadHeading: hasHeading ? heading! : 0,
+      halfWidth: 11,
+      distToCurb: distToLotEdge,
+      nearestX: x,
+      nearestZ: z,
+    };
+  }
+
+  // Outside the parking lot: also check if the parking lot boundary is the closest drivable edge
+  const clampedLotX = clampVal(x, PARKING_LOT_BOUNDS.minX, PARKING_LOT_BOUNDS.maxX);
+  const clampedLotZ = clampVal(z, PARKING_LOT_BOUNDS.minZ, PARKING_LOT_BOUNDS.maxZ);
+  const distToLot = Math.hypot(x - clampedLotX, z - clampedLotZ);
+  if (!chosen || (!chosen.isOnRoad && -distToLot > chosen.distToCurb)) {
+    return {
+      isOnRoad: false,
+      isInParkingLot: false,
+      distFromCenterline: distToLot,
+      signedRightLaneError: 0,
+      roadHeading: hasHeading ? heading! : 0,
+      halfWidth: 0,
+      distToCurb: -distToLot,
+      nearestX: clampedLotX,
+      nearestZ: clampedLotZ,
+    };
+  }
+
+  return chosen;
+}
+
+/**
+ * Fast circle-vs-AABB check against every building in CITY_MAP.buildings.
+ * Useful for JEPA trajectory arc rejection and collision assertions.
+ */
+export function isInsideAnyBuilding(x: number, z: number, margin = 1.1): boolean {
+  const marginSq = margin * margin;
+  for (const b of BUILDINGS) {
+    const halfW = b.w * 0.5;
+    const halfD = b.d * 0.5;
+    const dx = Math.max(Math.abs(x - b.x) - halfW, 0);
+    const dz = Math.max(Math.abs(z - b.z) - halfD, 0);
+    if (dx * dx + dz * dz < marginSq) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Resolve circle-vs-AABB collision against every building in CITY_MAP.buildings.
+ * Pushes (x, z) cleanly outside along the minimum penetration axis so a vehicle
+ * can never penetrate any building wall.
+ */
+export function resolveBuildingCollision(
+  x: number,
+  z: number,
+  carRadius = 1.35,
+): BuildingCollisionResult {
+  let cx = x;
+  let cz = z;
+  let hitBuilding = false;
+  let accumNx = 0;
+  let accumNz = 0;
+
+  // Up to 3 passes to cleanly resolve creases between adjacent buildings
+  for (let pass = 0; pass < 3; pass++) {
+    let hitThisPass = false;
+    for (const b of BUILDINGS) {
+      const halfW = b.w * 0.5;
+      const halfD = b.d * 0.5;
+      const minX = b.x - halfW;
+      const maxX = b.x + halfW;
+      const minZ = b.z - halfD;
+      const maxZ = b.z + halfD;
+
+      const closestX = clampVal(cx, minX, maxX);
+      const closestZ = clampVal(cz, minZ, maxZ);
+      const dx = cx - closestX;
+      const dz = cz - closestZ;
+      const distSq = dx * dx + dz * dz;
+
+      if (distSq >= carRadius * carRadius) {
+        continue;
+      }
+
+      hitBuilding = true;
+      hitThisPass = true;
+
+      if (distSq > 1e-8) {
+        const dist = Math.sqrt(distSq);
+        const nx = dx / dist;
+        const nz = dz / dist;
+        const pen = carRadius - dist;
+        cx += nx * pen;
+        cz += nz * pen;
+        accumNx += nx;
+        accumNz += nz;
+      } else {
+        // Center is inside the AABB: push out along the minimum penetration face
+        const penLeft = cx - minX;
+        const penRight = maxX - cx;
+        const penBottom = cz - minZ;
+        const penTop = maxZ - cz;
+        const minPen = Math.min(penLeft, penRight, penBottom, penTop);
+
+        if (minPen === penLeft) {
+          cx = minX - carRadius;
+          accumNx -= 1;
+        } else if (minPen === penRight) {
+          cx = maxX + carRadius;
+          accumNx += 1;
+        } else if (minPen === penBottom) {
+          cz = minZ - carRadius;
+          accumNz -= 1;
+        } else {
+          cz = maxZ + carRadius;
+          accumNz += 1;
+        }
+      }
+    }
+    if (!hitThisPass) break;
+  }
+
+  let normalX = 0;
+  let normalZ = 0;
+  if (hitBuilding) {
+    const nLen = Math.hypot(accumNx, accumNz);
+    if (nLen > 1e-6) {
+      normalX = accumNx / nLen;
+      normalZ = accumNz / nLen;
+    }
+  }
+
+  return { x: cx, z: cz, hitBuilding, normalX, normalZ };
+}
+
+function hasClearSegmentToNode(x0: number, z0: number, x1: number, z1: number): boolean {
+  const dist = Math.hypot(x1 - x0, z1 - z0);
+  const steps = Math.max(2, Math.ceil(dist / 3));
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    if (isInsideAnyBuilding(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, 0.9)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function findNearestRoadNode(x: number, z: number): RoadNode {
   let best = NODES[0];
   let bestDist = Infinity;
@@ -651,23 +1008,75 @@ const MAX_SPEED_MS = 90 / 3.6;
 /**
  * Compute an optimal time-weighted A* route over the urban road graph
  * from (fromX, fromZ) to (toX, toZ), densified for smooth vehicle tracking.
+ *
+ * When `fromHeading` is provided, penalizes starting at a road node behind
+ * the vehicle (or taking an immediate 180-degree U-turn edge) so A* prefers
+ * continuing forward to the next intersection/roundabout.
  */
 export function computeRoute(
   fromX: number,
   fromZ: number,
   toX: number,
   toZ: number,
+  fromHeading?: number,
 ): CityRoute {
-  const startNode = findNearestRoadNode(fromX, fromZ);
+  const nearestStart = findNearestRoadNode(fromX, fromZ);
   const goalNode = findNearestRoadNode(toX, toZ);
+  const hasHeading = fromHeading !== undefined && Number.isFinite(fromHeading);
+  const headX = hasHeading ? Math.cos(fromHeading!) : 0;
+  const headZ = hasHeading ? Math.sin(fromHeading!) : 0;
 
-  // A* search minimizing travel time
-  const openSet = new Set<string>([startNode.id]);
+  // Build candidate start nodes for heading-aware multi-source A*
+  const openSet = new Set<string>();
+  const startSet = new Set<string>();
   const cameFrom: Record<string, { prevId: string; edge: AdjacencyEdge }> = {};
-  const gScore: Record<string, number> = { [startNode.id]: 0 };
-  const fScore: Record<string, number> = {
-    [startNode.id]: Math.hypot(goalNode.x - startNode.x, goalNode.z - startNode.z) / MAX_SPEED_MS,
-  };
+  const gScore: Record<string, number> = {};
+  const fScore: Record<string, number> = {};
+
+  if (!hasHeading) {
+    openSet.add(nearestStart.id);
+    startSet.add(nearestStart.id);
+    gScore[nearestStart.id] = 0;
+    fScore[nearestStart.id] =
+      Math.hypot(goalNode.x - nearestStart.x, goalNode.z - nearestStart.z) / MAX_SPEED_MS;
+  } else {
+    const nearestDist = Math.hypot(nearestStart.x - fromX, nearestStart.z - fromZ);
+    const maxCandidateDist = Math.max(nearestDist * 2.5 + 16, 36);
+    const candidates = NODES
+      .map((node) => ({ node, dist: Math.hypot(node.x - fromX, node.z - fromZ) }))
+      .filter((c) => c.dist <= maxCandidateDist)
+      .sort((a, b) => a.dist - b.dist)
+      .slice(0, 6);
+
+    for (const { node, dist } of candidates) {
+      if (node.id !== nearestStart.id && !hasClearSegmentToNode(fromX, fromZ, node.x, node.z)) {
+        continue;
+      }
+      let initialG = dist / 10.0;
+      if (dist > 2.0) {
+        const cosAngle = ((node.x - fromX) * headX + (node.z - fromZ) * headZ) / dist;
+        if (cosAngle < 0) {
+          // Strong penalty for starting at a node behind the car
+          initialG += (1 - cosAngle) * 8.0;
+        } else if (cosAngle < 0.5) {
+          initialG += (0.5 - cosAngle) * 2.0;
+        }
+      }
+      openSet.add(node.id);
+      startSet.add(node.id);
+      gScore[node.id] = initialG;
+      fScore[node.id] =
+        initialG + Math.hypot(goalNode.x - node.x, goalNode.z - node.z) / MAX_SPEED_MS;
+    }
+
+    if (openSet.size === 0) {
+      openSet.add(nearestStart.id);
+      startSet.add(nearestStart.id);
+      gScore[nearestStart.id] = 0;
+      fScore[nearestStart.id] =
+        Math.hypot(goalNode.x - nearestStart.x, goalNode.z - nearestStart.z) / MAX_SPEED_MS;
+    }
+  }
 
   while (openSet.size > 0) {
     let current = '';
@@ -683,9 +1092,31 @@ export function computeRoute(
     if (current === goalNode.id) break;
     openSet.delete(current);
 
+    const curNode = NODE_BY_ID[current];
+    const isNearStartNode =
+      hasHeading &&
+      startSet.has(current) &&
+      !cameFrom[current] &&
+      Math.hypot(curNode.x - fromX, curNode.z - fromZ) <= 4.0;
+
     const neighbors = ADJACENCY[current] ?? [];
     for (const edge of neighbors) {
-      const tentativeG = (gScore[current] ?? Infinity) + edge.travelTimeSec;
+      let edgePenalty = 0;
+      if (isNearStartNode) {
+        const nextNode = NODE_BY_ID[edge.to];
+        const edx = nextNode.x - curNode.x;
+        const edz = nextNode.z - curNode.z;
+        const edist = Math.hypot(edx, edz);
+        if (edist > 1e-4) {
+          const edgeCos = (edx * headX + edz * headZ) / edist;
+          if (edgeCos < -0.35) {
+            // Penalize immediate 180-degree U-turn out of the starting intersection
+            edgePenalty = 14.0;
+          }
+        }
+      }
+
+      const tentativeG = (gScore[current] ?? Infinity) + edge.travelTimeSec + edgePenalty;
       if (tentativeG < (gScore[edge.to] ?? Infinity)) {
         cameFrom[edge.to] = { prevId: current, edge };
         gScore[edge.to] = tentativeG;
@@ -701,12 +1132,12 @@ export function computeRoute(
   const pathNodes: RoadNode[] = [];
   const pathEdges: AdjacencyEdge[] = [];
   let cursor = goalNode.id;
-  while (cursor !== startNode.id && cameFrom[cursor]) {
+  while (cameFrom[cursor]) {
     pathNodes.push(NODE_BY_ID[cursor]);
     pathEdges.push(cameFrom[cursor].edge);
     cursor = cameFrom[cursor].prevId;
   }
-  pathNodes.push(startNode);
+  pathNodes.push(NODE_BY_ID[cursor] ?? nearestStart);
   pathNodes.reverse();
   pathEdges.reverse();
 
@@ -726,18 +1157,27 @@ export function computeRoute(
     waypoints.push({ x, z, speedLimitKmh, zone });
   };
 
-  // Optional initial connector from current position to first node
-  const distToStart = Math.hypot(startNode.x - fromX, startNode.z - fromZ);
+  // Densified initial connector from current position to first node
+  const firstNode = pathNodes[0];
+  const distToStart = Math.hypot(firstNode.x - fromX, firstNode.z - fromZ);
   if (distToStart > 2) {
     const startZone = getZoneAt(fromX, fromZ);
-    pushWaypoint(fromX, fromZ, getSpeedLimitAt(fromX, fromZ), startZone);
+    const startLimit = getSpeedLimitAt(fromX, fromZ);
+    pushWaypoint(fromX, fromZ, startLimit, startZone);
+    const initSteps = Math.max(1, Math.round(distToStart / 8));
+    for (let s = 1; s < initSteps; s++) {
+      const t = s / initSteps;
+      const wx = fromX + (firstNode.x - fromX) * t;
+      const wz = fromZ + (firstNode.z - fromZ) * t;
+      pushWaypoint(wx, wz, getSpeedLimitAt(wx, wz), getZoneAt(wx, wz));
+    }
   }
 
   pushWaypoint(
-    pathNodes[0].x,
-    pathNodes[0].z,
-    getSpeedLimitAt(pathNodes[0].x, pathNodes[0].z),
-    pathNodes[0].zone,
+    firstNode.x,
+    firstNode.z,
+    getSpeedLimitAt(firstNode.x, firstNode.z),
+    firstNode.zone,
   );
 
   for (let i = 0; i < pathEdges.length; i++) {
@@ -753,7 +1193,18 @@ export function computeRoute(
     }
   }
 
-  // Final connector to exact destination (toX, toZ)
+  // Densified final connector to exact destination (toX, toZ)
+  const lastNode = pathNodes[pathNodes.length - 1];
+  const distToGoal = Math.hypot(toX - lastNode.x, toZ - lastNode.z);
+  if (distToGoal > 8) {
+    const goalSteps = Math.max(1, Math.round(distToGoal / 8));
+    for (let s = 1; s < goalSteps; s++) {
+      const t = s / goalSteps;
+      const wx = lastNode.x + (toX - lastNode.x) * t;
+      const wz = lastNode.z + (toZ - lastNode.z) * t;
+      pushWaypoint(wx, wz, getSpeedLimitAt(wx, wz), getZoneAt(wx, wz));
+    }
+  }
   const goalZone = getZoneAt(toX, toZ);
   pushWaypoint(toX, toZ, getSpeedLimitAt(toX, toZ), goalZone);
 
