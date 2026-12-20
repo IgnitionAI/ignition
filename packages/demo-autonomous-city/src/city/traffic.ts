@@ -285,14 +285,17 @@ export function stepNpcCars(
       }
     }
 
-    // Check ego vehicle ahead
+    // Check ego vehicle ahead in the same lane (avoid deadlocking perpendicular cross-traffic)
     const egoDx = egoX - car.x;
     const egoDz = egoZ - car.z;
     const egoAlong = egoDx * fwdX + egoDz * fwdZ;
     const egoLat = Math.abs(-egoDx * fwdZ + egoDz * fwdX);
-    if (egoAlong > 1.5 && egoAlong < 11.0 && egoLat < 2.8) {
+    if (egoAlong > 0.5 && egoAlong < 12.5 && egoLat < 2.3) {
       desiredSpeed = 0;
       shouldBrake = true;
+      if (egoAlong < 5.5) {
+        car.speed = 0;
+      }
     }
 
     // Check other NPC cars ahead
@@ -367,24 +370,24 @@ interface PedSeed {
 }
 
 const PEDESTRIAN_SEEDS: PedSeed[] = [
-  // 8 Downtown pedestrians (crosswalks & sidewalks)
-  { id: 'ped_dt_1', startX: -5, startZ: 7, endX: 5, endZ: 7, speed: 1.35, progress: 0.2, color: '#f97316' },
-  { id: 'ped_dt_2', startX: -5, startZ: -7, endX: 5, endZ: -7, speed: 1.25, progress: 0.7, color: '#ec4899' },
-  { id: 'ped_dt_3', startX: 7, startZ: -5, endX: 7, endZ: 5, speed: 1.4, progress: 0.4, color: '#eab308' },
-  { id: 'ped_dt_4', startX: -7, startZ: -5, endX: -7, endZ: 5, speed: 1.3, progress: 0.85, color: '#22d3ee' },
-  { id: 'ped_dt_5', startX: -21, startZ: -5, endX: -21, endZ: 5, speed: 1.3, progress: 0.3, color: '#fb7185' },
-  { id: 'ped_dt_6', startX: 21, startZ: -5, endX: 21, endZ: 5, speed: 1.45, progress: 0.6, color: '#a855f7' },
-  { id: 'ped_dt_7', startX: -22, startZ: 22, endX: -6, endZ: 22, speed: 1.2, progress: 0.5, color: '#38bdf8' },
-  { id: 'ped_dt_8', startX: 6, startZ: -22, endX: 22, endZ: -22, speed: 1.25, progress: 0.15, color: '#4ade80' },
+  // 8 Downtown pedestrians (crosswalks spanning sidewalk-to-sidewalk outside 12m roads)
+  { id: 'ped_dt_1', startX: -7.5, startZ: 7.2, endX: 7.5, endZ: 7.2, speed: 1.4, progress: 0.2, color: '#f97316' },
+  { id: 'ped_dt_2', startX: -7.5, startZ: -7.2, endX: 7.5, endZ: -7.2, speed: 1.35, progress: 0.7, color: '#ec4899' },
+  { id: 'ped_dt_3', startX: 7.2, startZ: -7.5, endX: 7.2, endZ: 7.5, speed: 1.45, progress: 0.4, color: '#eab308' },
+  { id: 'ped_dt_4', startX: -7.2, startZ: -7.5, endX: -7.2, endZ: 7.5, speed: 1.35, progress: 0.85, color: '#22d3ee' },
+  { id: 'ped_dt_5', startX: -21, startZ: -7.5, endX: -21, endZ: 7.5, speed: 1.35, progress: 0.3, color: '#fb7185' },
+  { id: 'ped_dt_6', startX: 21, startZ: -7.5, endX: 21, endZ: 7.5, speed: 1.45, progress: 0.6, color: '#a855f7' },
+  { id: 'ped_dt_7', startX: -22, startZ: 21, endX: -6, endZ: 21, speed: 1.25, progress: 0.5, color: '#38bdf8' },
+  { id: 'ped_dt_8', startX: 6, startZ: -21, endX: 22, endZ: -21, speed: 1.25, progress: 0.15, color: '#4ade80' },
   // 6 North School-zone pedestrians (École Nord)
-  { id: 'ped_sch_1', startX: -16, startZ: 49, endX: -16, endZ: 59, speed: 1.4, progress: 0.25, color: '#facc15' },
-  { id: 'ped_sch_2', startX: -6, startZ: 49, endX: -6, endZ: 59, speed: 1.35, progress: 0.75, color: '#fb923c' },
-  { id: 'ped_sch_3', startX: -5, startZ: 62, endX: 5, endZ: 62, speed: 1.3, progress: 0.5, color: '#f43f5e' },
-  { id: 'ped_sch_4', startX: -26, startZ: 58, endX: -10, endZ: 58, speed: 1.2, progress: 0.35, color: '#34d399' },
-  { id: 'ped_sch_5', startX: 8, startZ: 58, endX: 24, endZ: 58, speed: 1.25, progress: 0.65, color: '#60a5fa' },
+  { id: 'ped_sch_1', startX: -16, startZ: 48, endX: -16, endZ: 60, speed: 1.4, progress: 0.25, color: '#facc15' },
+  { id: 'ped_sch_2', startX: -6, startZ: 48, endX: -6, endZ: 60, speed: 1.35, progress: 0.75, color: '#fb923c' },
+  { id: 'ped_sch_3', startX: -6, startZ: 62, endX: 6, endZ: 62, speed: 1.3, progress: 0.5, color: '#f43f5e' },
+  { id: 'ped_sch_4', startX: -26, startZ: 60, endX: -10, endZ: 60, speed: 1.2, progress: 0.35, color: '#34d399' },
+  { id: 'ped_sch_5', startX: 8, startZ: 60, endX: 24, endZ: 60, speed: 1.25, progress: 0.65, color: '#60a5fa' },
   { id: 'ped_sch_6', startX: -14, startZ: 69, endX: 4, endZ: 69, speed: 1.15, progress: 0.4, color: '#c084fc' },
   // 2 Commercial parking lot pedestrians
-  { id: 'ped_mall_1', startX: -5, startZ: -55, endX: 5, endZ: -55, speed: 1.25, progress: 0.3, color: '#f472b6' },
+  { id: 'ped_mall_1', startX: -6.5, startZ: -55, endX: 6.5, endZ: -55, speed: 1.25, progress: 0.3, color: '#f472b6' },
   { id: 'ped_mall_2', startX: -18, startZ: -74, endX: 18, endZ: -74, speed: 1.2, progress: 0.6, color: '#2dd4bf' },
 ];
 
@@ -414,7 +417,12 @@ export function createInitialPedestrians(): PedestrianAgent[] {
   });
 }
 
-export function stepPedestrians(peds: PedestrianAgent[], dt: number): void {
+export function stepPedestrians(
+  peds: PedestrianAgent[],
+  dt: number,
+  egoX = 9999,
+  egoZ = 9999,
+): void {
   for (const ped of peds) {
     if (ped.jaywalkTimer > 0) {
       ped.jaywalkTimer = Math.max(0, ped.jaywalkTimer - dt);
@@ -424,21 +432,35 @@ export function stepPedestrians(peds: PedestrianAgent[], dt: number): void {
     }
 
     const segLen = Math.max(0.5, Math.hypot(ped.endX - ped.startX, ped.endZ - ped.startZ));
-    const effSpeed = ped.jaywalking ? 2.2 : ped.speed;
-    ped.progress += (ped.direction * effSpeed * dt) / segLen;
-    if (ped.progress >= 1) {
-      ped.progress = 1;
-      ped.direction = -1;
-    } else if (ped.progress <= 0) {
-      ped.progress = 0;
-      ped.direction = 1;
-    }
-
-    ped.x = ped.startX + (ped.endX - ped.startX) * ped.progress;
-    ped.z = ped.startZ + (ped.endZ - ped.startZ) * ped.progress;
     const dx = (ped.endX - ped.startX) * ped.direction;
     const dz = (ped.endZ - ped.startZ) * ped.direction;
-    ped.heading = Math.atan2(dz, dx);
+    const dirX = dx / segLen;
+    const dirZ = dz / segLen;
+
+    // Avoid walking straight into a stopped/passing ego vehicle
+    const toEgoX = egoX - ped.x;
+    const toEgoZ = egoZ - ped.z;
+    const egoDist = Math.hypot(toEgoX, toEgoZ);
+    const walkingIntoEgo = egoDist < 2.5 && toEgoX * dirX + toEgoZ * dirZ > 0.2;
+
+    if (!walkingIntoEgo) {
+      const effSpeed = ped.jaywalking ? 2.2 : ped.speed;
+      ped.progress += (ped.direction * effSpeed * dt) / segLen;
+      if (ped.progress >= 1) {
+        ped.progress = 1;
+        ped.direction = -1;
+      } else if (ped.progress <= 0) {
+        ped.progress = 0;
+        ped.direction = 1;
+      }
+
+      ped.x = ped.startX + (ped.endX - ped.startX) * ped.progress;
+      ped.z = ped.startZ + (ped.endZ - ped.startZ) * ped.progress;
+    }
+
+    const curDx = (ped.endX - ped.startX) * ped.direction;
+    const curDz = (ped.endZ - ped.startZ) * ped.direction;
+    ped.heading = Math.atan2(curDz, curDx);
     ped.zone = getZoneAt(ped.x, ped.z);
   }
 }

@@ -133,9 +133,10 @@ export function stepEgoKinematics(
 ): EgoKinematicsPose {
   const a = clamp(Math.round(action), 0, 5) as CityActionIndex;
 
-  // Speed-dependent steering limit prevents wild high-speed U-turns while
-  // preserving full nimble lock for slow turns and reverse Auto-Park.
-  const maxSteer = EGO_MAX_STEER_RAD / (1 + 0.045 * pose.speed * pose.speed);
+  // Speed-dependent steering limit preserves full nimble lock <= 20 km/h for city turns,
+  // roundabouts, and Auto-Park while clamping tightly at highway speeds on the Rocade.
+  const excessSpeed = Math.max(0, Math.abs(pose.speed) - 5.5);
+  const maxSteer = EGO_MAX_STEER_RAD / (1 + 0.055 * excessSpeed * excessSpeed);
 
   let targetSteer = 0;
   let accel = 0;
@@ -559,7 +560,7 @@ export class CitySimulation {
       this.ego.z,
       safeDt,
     );
-    stepPedestrians(this.pedestrians, safeDt);
+    stepPedestrians(this.pedestrians, safeDt, this.ego.x, this.ego.z);
     stepCyclists(this.cyclists, safeDt);
 
     // 5. Update injected event banner timer

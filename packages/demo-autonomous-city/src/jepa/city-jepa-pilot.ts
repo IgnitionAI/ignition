@@ -468,13 +468,20 @@ export function createCityJepaDriver(
   function evaluateArcFeasibility(
     arc: ArcPoint[],
     sim: CitySimLike,
+    targetX: number,
+    targetZ: number,
     targetHeading: number,
   ): { infeasible: boolean; geometryCost: number } {
     const isAutoPark = sim.mode === 'autopark';
+    const startProj = projectToRoad(sim.ego.x, sim.ego.z, sim.ego.heading);
+    const startCurb = startProj.distToCurb;
+    const startDistToTarget = Math.hypot(targetX - sim.ego.x, targetZ - sim.ego.z);
+
     let infeasible = false;
     let laneErrSum = 0;
     let alignCostSum = 0;
     let curbPenalty = 0;
+    let offRoadPenalty = 0;
     let sampleCount = 0;
     let prevHeading = sim.ego.heading;
 
@@ -486,7 +493,7 @@ export function createCityJepaDriver(
       const stepDist = Math.hypot(dx, dz);
       const stepHeading = stepDist > 0.05 ? Math.atan2(dz, dx) : prevHeading;
 
-      // Hard physical constraint 1: never penetrate any building
+      // Hard physical constraint: never penetrate any building
       if (isInsideAnyBuilding(pt.x, pt.z, 1.1)) {
         infeasible = true;
         break;
@@ -494,10 +501,15 @@ export function createCityJepaDriver(
 
       const proj = projectToRoad(pt.x, pt.z, stepHeading);
 
-      // Hard physical constraint 2: never mount sidewalk outside autopark / parking lot
+      // Continuous curb/sidewalk constraint: strongly penalize going off-road,
+      // but never deadlock with a 100-point cliff when already near/on a curb!
       if (!isAutoPark && !proj.isOnRoad && !proj.isInParkingLot) {
-        infeasible = true;
-        break;
+        const depth = Math.max(0, -proj.distToCurb);
+        offRoadPenalty += 7.0 + depth * 12.0;
+        if (startCurb >= 1.2 && proj.distToCurb < -0.6) {
+          infeasible = true;
+          break;
+        }
       }
 
       if (!isAutoPark && !proj.isInParkingLot) {
@@ -505,9 +517,12 @@ export function createCityJepaDriver(
         const roadAlignErr = normalizeAngle(proj.roadHeading - stepHeading);
         alignCostSum += 1 - Math.cos(roadAlignErr);
 
-        // Penalize drifting close to the curb edge
+        // Penalize drifting close to the curb; reward steering back onto the road when near a curb
         if (proj.distToCurb < 1.1) {
-          curbPenalty += (1.1 - proj.distToCurb) * 3.5;
+          curbPenalty += (1.1 - Math.max(-0.5, proj.distToCurb)) * 2.5;
+        }
+        if (startCurb < 0.8 && proj.distToCurb > startCurb + 0.05) {
+          curbPenalty -= (proj.distToCurb - startCurb) * 5.0;
         }
 
         // Prevent sudden erratic heading flips / U-turns relative to current ego heading
@@ -525,8 +540,12 @@ export function createCityJepaDriver(
       return { infeasible: true, geometryCost: 100.0 };
     }
 
+    const endPt = arc[arc.length - 1];
+    const endDistToTarget = Math.hypot(targetX - endPt.x, targetZ - endPt.z);
+    const progressCost = (endDistToTarget - startDistToTarget) * 0.45;
+
     if (sampleCount === 0) {
-      return { infeasible: false, geometryCost: 0 };
+      return { infeasible: false, geometryCost: Math.min(28.0, offRoadPenalty) + progressCost };
     }
 
     const meanAbsLaneErr = laneErrSum / sampleCount;
@@ -534,10 +553,12 @@ export function createCityJepaDriver(
     const finalTargetAlign = 1 - Math.cos(normalizeAngle(targetHeading - prevHeading));
 
     const geometryCost =
-      meanAbsLaneErr * 1.9 +
-      meanAlignCost * 3.2 +
-      finalTargetAlign * 1.6 +
-      curbPenalty / sampleCount;
+      meanAbsLaneErr * 1.6 +
+      meanAlignCost * 1.8 +
+      finalTargetAlign * 3.4 +
+      curbPenalty / sampleCount +
+      Math.min(28.0, offRoadPenalty / sampleCount) +
+      progressCost;
 
     return { infeasible: false, geometryCost };
   }
@@ -576,6 +597,7 @@ export function createCityJepaDriver(
       const hazardAlert = detectHazardAlert(sim, params.safetyMarginScale);
       const refAction = referenceCityPolicy(sim, params.safetyMarginScale);
       const target = resolveActiveTarget(sim);
+      const distToDest = Math.hypot(sim.destination.x - sim.ego.x, sim.destination.z - sim.ego.z);
 
       // 3. Build candidate pool and roll out all kinematic arcs once for physical & visual evaluation
       const candidateSeqs = buildCandidateSequences(sim, planResult.bestSequence, refAction);
@@ -599,7 +621,13 @@ export function createCityJepaDriver(
           zNext,
         );
 
-        const { infeasible, geometryCost } = evaluateArcFeasibility(arc, sim, target.heading);
+        const { infeasible, geometryCost } = evaluateArcFeasibility(
+          arc,
+          sim,
+          target.x,
+          target.z,
+          target.heading,
+        );
 
         const firstAction = seq[0] as CityActionIndex;
         // Scale raw latent energy softly so high hazardWeight (28) increases caution without stalling on clear roads
@@ -626,13 +654,18 @@ export function createCityJepaDriver(
           if (firstAction === refAction) {
             combinedEnergy -= 6.5;
           }
-        } else {
-          // Clear road: favor pure-pursuit right-lane progress & avoid standstill braking
-          if (firstAction === refAction) {
-            combinedEnergy -= 4.2;
+        } else if (sim.mode === 'navigate' && distToDest <= 5.5) {
+          // Arrived cleanly at destination: stop smoothly in-lane instead of wandering off-road
+          if (firstAction === 3) {
+            combinedEnergy -= 18.0;
           }
-          if (firstAction === 3 && sim.ego.speed < 1.5) {
-            combinedEnergy += 5.0;
+        } else {
+          // Clear road: favor pure-pursuit right-lane progress & NEVER deadlock on brake
+          if (firstAction === refAction) {
+            combinedEnergy -= 6.5;
+          }
+          if (firstAction === 3 && sim.ego.speed < 2.2 && distToDest > 5.5) {
+            combinedEnergy += 65.0;
           }
         }
 

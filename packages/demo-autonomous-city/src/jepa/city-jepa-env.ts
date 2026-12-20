@@ -693,7 +693,7 @@ export function referenceCityPolicy(
   const absHeadingErr = Math.abs(headingErr);
   let targetSpeedMs = Math.max(4.5, target.speedLimitMs * 0.92);
   if (absHeadingErr > 0.45 || target.upcomingTurnRad > 0.55) {
-    targetSpeedMs = Math.min(targetSpeedMs, 5.2);
+    targetSpeedMs = Math.min(targetSpeedMs, 4.2);
   }
   if (ego.speed > targetSpeedMs + 1.0) {
     return 3;

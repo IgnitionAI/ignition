@@ -261,4 +261,58 @@ describe('CityJepaEnv & Ignition JEPA Urban / Auto-Park Pilot', () => {
 
     driver.dispose();
   }, 20000);
+
+  it('completes full East roundabout transit (ring_road), parking route, and Auto-Park P2 with 0 freezes and 0 building hits', () => {
+    const bundle = decodeQuantizedJepaBundle(new Uint8Array(readFileSync(PRETRAINED_F16_PATH)));
+
+    for (const poi of ['ring_road', 'parking'] as const) {
+      const sim = new CitySimulation();
+      sim.setDestinationPoi(poi);
+      const driver = createCityJepaDriver(bundle, { initialProfile: 'comfort', seed: 42 });
+
+      let minDist = Infinity;
+      let buildingHits = 0;
+      let unalertedZeroSpeedTicks = 0;
+      let froze = false;
+
+      for (let macro = 0; macro < 400; macro++) {
+        const decision = driver.decide(sim);
+        for (let r = 0; r < 3; r++) {
+          sim.step(decision.action, 1 / 30);
+          if (sim.ego.hitBuilding) buildingHits += 1;
+          const d = Math.hypot(sim.destination.x - sim.ego.x, sim.destination.z - sim.ego.z);
+          if (d < minDist) minDist = d;
+          if (d > 6.5 && Math.abs(sim.ego.speed) < 0.2 && decision.hazardAlert === null) {
+            unalertedZeroSpeedTicks += 1;
+            if (unalertedZeroSpeedTicks >= 60) froze = true;
+          } else {
+            unalertedZeroSpeedTicks = 0;
+          }
+        }
+        if (minDist < 6.0) break;
+      }
+
+      expect(buildingHits).toBe(0);
+      expect(froze).toBe(false);
+      expect(minDist).toBeLessThan(6.0);
+      driver.dispose();
+    }
+
+    // Auto-Park P2 reaches parked state cleanly
+    const parkSim = new CitySimulation();
+    parkSim.startAutoPark('P2', { teleportToLot: true });
+    const parkDriver = createCityJepaDriver(bundle, { initialProfile: 'comfort', seed: 42 });
+    let parkBuildingHits = 0;
+    for (let macro = 0; macro < 120; macro++) {
+      const decision = parkDriver.decide(parkSim);
+      for (let r = 0; r < 3; r++) {
+        parkSim.step(decision.action, 1 / 30);
+        if (parkSim.ego.hitBuilding) parkBuildingHits += 1;
+      }
+      if (parkSim.mode === 'parked') break;
+    }
+    expect(parkBuildingHits).toBe(0);
+    expect(parkSim.mode).toBe('parked');
+    parkDriver.dispose();
+  }, 25000);
 });
