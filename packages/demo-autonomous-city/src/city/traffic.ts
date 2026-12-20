@@ -422,12 +422,22 @@ export function stepPedestrians(
   dt: number,
   egoX = 9999,
   egoZ = 9999,
+  egoSpeed = 0,
 ): void {
-  for (const ped of peds) {
+  for (let idx = 0; idx < peds.length; idx++) {
+    const ped = peds[idx];
     if (ped.jaywalkTimer > 0) {
       ped.jaywalkTimer = Math.max(0, ped.jaywalkTimer - dt);
       if (ped.jaywalkTimer === 0) {
         ped.jaywalking = false;
+        const seed = PEDESTRIAN_SEEDS[idx];
+        if (seed) {
+          ped.startX = seed.startX;
+          ped.startZ = seed.startZ;
+          ped.endX = seed.endX;
+          ped.endZ = seed.endZ;
+          ped.progress = seed.progress;
+        }
       }
     }
 
@@ -437,14 +447,15 @@ export function stepPedestrians(
     const dirX = dx / segLen;
     const dirZ = dz / segLen;
 
-    // Avoid walking straight into a stopped/passing ego vehicle
+    // Only pause if ego is actively moving toward the pedestrian; if ego stopped to yield, finish crossing!
     const toEgoX = egoX - ped.x;
     const toEgoZ = egoZ - ped.z;
     const egoDist = Math.hypot(toEgoX, toEgoZ);
-    const walkingIntoEgo = egoDist < 2.5 && toEgoX * dirX + toEgoZ * dirZ > 0.2;
+    const walkingIntoMovingEgo =
+      Math.abs(egoSpeed) > 0.5 && egoDist < 2.6 && toEgoX * dirX + toEgoZ * dirZ > 0.2;
 
-    if (!walkingIntoEgo) {
-      const effSpeed = ped.jaywalking ? 2.2 : ped.speed;
+    if (!walkingIntoMovingEgo) {
+      const effSpeed = ped.jaywalking ? 2.6 : ped.speed;
       ped.progress += (ped.direction * effSpeed * dt) / segLen;
       if (ped.progress >= 1) {
         ped.progress = 1;
@@ -481,11 +492,12 @@ export function injectPedestrianJaywalk(
   const cx = egoX + fwdX * aheadDist;
   const cz = egoZ + fwdZ * aheadDist;
 
-  ped.startX = cx + leftX * 4.5;
-  ped.startZ = cz + leftZ * 4.5;
-  ped.endX = cx - leftX * 4.5;
-  ped.endZ = cz - leftZ * 4.5;
-  ped.progress = 0.15;
+  // Cross full road width (+8m to -8m) so pedestrian clears the lane onto the opposite sidewalk
+  ped.startX = cx + leftX * 8.0;
+  ped.startZ = cz + leftZ * 8.0;
+  ped.endX = cx - leftX * 8.0;
+  ped.endZ = cz - leftZ * 8.0;
+  ped.progress = 0.28;
   ped.direction = 1;
   ped.jaywalking = true;
   ped.jaywalkTimer = 6.5;

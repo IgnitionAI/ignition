@@ -560,7 +560,7 @@ export class CitySimulation {
       this.ego.z,
       safeDt,
     );
-    stepPedestrians(this.pedestrians, safeDt, this.ego.x, this.ego.z);
+    stepPedestrians(this.pedestrians, safeDt, this.ego.x, this.ego.z, this.ego.speed);
     stepCyclists(this.cyclists, safeDt);
 
     // 5. Update injected event banner timer
