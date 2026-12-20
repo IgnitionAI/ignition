@@ -25,11 +25,11 @@ Choisis l'algorithme adapté à ton problème plutôt que de supposer qu'un seul
 
 Ignition JEPA sépare l'**apprentissage de représentation** de la **planification par énergie** :
 
-- **Encodeur de contexte $E_\theta$** — sélectionné automatiquement depuis le `WorldSpec` de l'environnement : un MLP standard pour les observations plates, ou un encodeur **Structured DeepSets** invariant aux permutations dès que des groupes `entity_set` (ex. véhicules ou obstacles voisins) sont déclarés.
-- **Encodeur cible EMA $E_{\bar{\theta}}$** — copie par moyenne mobile exponentielle fournissant des cibles latentes stables.
-- **Prédicteur résiduel conditionné par l'action $P_\phi(z_t, a_t) \to \hat{z}_{t+1}$** — déroule l'état latent dans le temps, régularisé par les termes de variance/covariance **VICReg** contre l'effondrement de représentation.
+- **Encodeur de contexte (`E_θ`)** — sélectionné automatiquement depuis le `WorldSpec` de l'environnement : un MLP standard pour les observations plates, ou un encodeur **Structured DeepSets** invariant aux permutations dès que des groupes `entity_set` (ex. véhicules ou obstacles voisins) sont déclarés.
+- **Encodeur cible EMA (`E_θ̄`)** — copie par moyenne mobile exponentielle fournissant des cibles latentes stables.
+- **Prédicteur résiduel conditionné par l'action (`P_φ(z_t, a_t) → ẑ_{t+1}`)** — déroule l'état latent dans le temps, régularisé par les termes de variance/covariance **VICReg** contre l'effondrement de représentation.
 - **Têtes d'énergie & TD-MPC (stop-gradient)** — `cost(z)`, `hazard_prob(z)`, valeur terminale `V(z)` (avec cible EMA) et prior de politique `π(z)` pondéré par avantage, entraînés sans corrompre la représentation du modèle du monde.
-- **Planificateur latent CEM / TD-MPC** — initialise les séquences candidates depuis `π(z)`, les déroule dans $P_\phi$, évalue coût + risque + valeur terminale `-V(z_H)`, et raffine les élites en temps réel.
+- **Planificateur latent CEM / TD-MPC** — initialise les séquences candidates depuis `π(z)`, les déroule dans `P_φ`, évalue coût + risque + valeur terminale `-V(z_H)`, et raffine les élites en temps réel.
 
 ![Architecture Ignition JEPA](/images/ignition-jepa-architecture.svg)
 

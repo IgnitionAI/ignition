@@ -25,11 +25,11 @@ Choose the algorithm that fits your problem rather than assuming one wins everyw
 
 Ignition JEPA separates **representation learning** from **energy-based planning**:
 
-- **Context Encoder $E_\theta$** — auto-selected from your environment's `WorldSpec`: a standard MLP for flat observations, or a permutation-invariant **Structured DeepSets** encoder when `entity_set` observation groups (e.g., nearby vehicles or obstacles) are declared.
-- **EMA Target Encoder $E_{\bar{\theta}}$** — exponential moving average copy providing stable latent prediction targets.
-- **Action-Conditioned Residual Predictor $P_\phi(z_t, a_t) \to \hat{z}_{t+1}$** — rolls the latent state forward in time, regularized with **VICReg** variance/covariance terms to prevent representation collapse.
+- **Context Encoder (`E_θ`)** — auto-selected from your environment's `WorldSpec`: a standard MLP for flat observations, or a permutation-invariant **Structured DeepSets** encoder when `entity_set` observation groups (e.g., nearby vehicles or obstacles) are declared.
+- **EMA Target Encoder (`E_θ̄`)** — exponential moving average copy providing stable latent prediction targets.
+- **Action-Conditioned Residual Predictor (`P_φ(z_t, a_t) → ẑ_{t+1}`)** — rolls the latent state forward in time, regularized with **VICReg** variance/covariance terms to prevent representation collapse.
 - **Stop-Gradient Energy & TD-MPC Heads** — `cost(z)`, `hazard_prob(z)`, terminal `value V(z)` (with EMA target), and advantage-weighted `policy prior π(z)` trained without corrupting the world model representation.
-- **Latent CEM / TD-MPC Planner** — seeds candidate action sequences from `π(z)`, rolls them out inside $P_\phi$, scores cumulative cost + hazard + terminal `-V(z_H)`, and refines elites in real time.
+- **Latent CEM / TD-MPC Planner** — seeds candidate action sequences from `π(z)`, rolls them out inside `P_φ`, scores cumulative cost + hazard + terminal `-V(z_H)`, and refines elites in real time.
 
 ![Ignition JEPA Architecture](/images/ignition-jepa-architecture.svg)
 
