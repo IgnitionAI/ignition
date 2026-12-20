@@ -99,6 +99,19 @@ import onnx
 from onnx import TensorProto, helper, numpy_helper
 
 
+def resolve_ir_version(opset: int) -> int:
+    # Pin IR version to match the requested opset rather than the installed onnx
+    # package's newest IR version (e.g. onnx 1.24 defaults to IR 14, which
+    # onnxruntime-node 1.24 rejects because max supported IR is 13).
+    if opset <= 14:
+        return 7
+    if opset <= 18:
+        return 8
+    if opset <= 20:
+        return 9
+    return 10
+
+
 def add_initializer(
     initializers: List[onnx.TensorProto],
     name: str,
@@ -382,7 +395,11 @@ def build_encoder_model(bundle: Dict, opset: int) -> onnx.ModelProto:
         [helper.make_tensor_value_info("z", TensorProto.FLOAT, ["batch", latent_dim])],
         initializer=initializers,
     )
-    model = helper.make_model(graph, opset_imports=[helper.make_opsetid("", opset)])
+    model = helper.make_model(
+        graph,
+        opset_imports=[helper.make_opsetid("", opset)],
+        ir_version=resolve_ir_version(opset),
+    )
     onnx.checker.check_model(model)
     return model
 
@@ -434,7 +451,11 @@ def build_predictor_model(bundle: Dict, opset: int) -> onnx.ModelProto:
         [helper.make_tensor_value_info("z_next", TensorProto.FLOAT, ["batch", latent_dim])],
         initializer=initializers,
     )
-    model = helper.make_model(graph, opset_imports=[helper.make_opsetid("", opset)])
+    model = helper.make_model(
+        graph,
+        opset_imports=[helper.make_opsetid("", opset)],
+        ir_version=resolve_ir_version(opset),
+    )
     onnx.checker.check_model(model)
     return model
 
@@ -480,7 +501,11 @@ def build_heads_model(bundle: Dict, opset: int) -> onnx.ModelProto:
         ],
         initializer=initializers,
     )
-    model = helper.make_model(graph, opset_imports=[helper.make_opsetid("", opset)])
+    model = helper.make_model(
+        graph,
+        opset_imports=[helper.make_opsetid("", opset)],
+        ir_version=resolve_ir_version(opset),
+    )
     onnx.checker.check_model(model)
     return model
 

@@ -49,6 +49,7 @@ run(
   '--filter @ignitionai/backend-onnx ' +
   '--filter @ignitionai/storage ' +
   '--filter @ignitionai/environments ' +
+  '--filter ignitionai ' +
   'build',
 )
 

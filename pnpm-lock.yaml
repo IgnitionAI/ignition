@@ -818,6 +818,9 @@ importers:
       '@ignitionai/environments':
         specifier: workspace:*
         version: link:../environments
+      '@ignitionai/jepa':
+        specifier: workspace:*
+        version: link:../jepa
       '@ignitionai/storage':
         specifier: workspace:*
         version: link:../storage

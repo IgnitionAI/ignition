@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@ignitionai/core": "workspace:*",
+    "@ignitionai/jepa": "workspace:*",
     "@ignitionai/backend-tfjs": "workspace:*",
     "@ignitionai/backend-onnx": "workspace:*",
     "@ignitionai/storage": "workspace:*",
@@ -20,7 +21,8 @@
   },
   "keywords": [
     "reinforcement-learning", "rl", "machine-learning", "tensorflow", "tfjs",
-    "onnx", "dqn", "ppo", "browser", "threejs", "react-three-fiber", "game-ai"
+    "onnx", "dqn", "ppo", "jepa", "world-model", "mpc", "browser", "threejs",
+    "react-three-fiber", "game-ai"
   ],
   "license": "MIT",
   "repository": {

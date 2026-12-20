@@ -3,4 +3,5 @@ export default {
   dqn: 'DQN',
   ppo: 'PPO',
   'q-table': 'Q-Table',
+  jepa: 'Ignition JEPA',
 }

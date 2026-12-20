@@ -25,6 +25,7 @@ import {
 } from "./jepa-driver";
 const RaceGarage = lazy(() => import("./RaceGarage"));
 const TrainingPanel = lazy(() => import("./TrainingPanel"));
+const AutonomousJepaPanel = lazy(() => import("./AutonomousJepaPanel"));
 
 const copy = {
   fr: {
@@ -32,6 +33,7 @@ const copy = {
     drive: "Essais libres",
     training: "Entraîner",
     jepa: "Pilote JEPA",
+    autonomous: "Autonomous JEPA",
     race: "Course",
     tag: "LE LABORATOIRE DES PILOTES",
     title: "Votre voiture.\nVotre trajectoire.",
@@ -67,6 +69,7 @@ const copy = {
     drive: "Free practice",
     training: "Train",
     jepa: "JEPA Pilot",
+    autonomous: "Autonomous JEPA",
     race: "Race",
     tag: "THE DRIVER LAB",
     title: "Your car.\nYour racing line.",
@@ -134,6 +137,7 @@ export default function RacingApp() {
   const [reference, setReference] = useState(false);
   const [trainingMode, setTrainingMode] = useState(false);
   const [trainingInitialMode, setTrainingInitialMode] = useState<"classic" | "jepa">("classic");
+  const [autonomousMode, setAutonomousMode] = useState(false);
   const [garageMode, setGarageMode] = useState(false);
   const [preferredDriver, setPreferredDriver] = useState<string>();
   const [learned, setLearned] = useState<LearnedRace>();
@@ -146,6 +150,7 @@ export default function RacingApp() {
   const [, updateHUD] = useState(0);
   const resetSession = (competitive: boolean, references = false) => {
     setTrainingMode(false);
+    setAutonomousMode(false);
     setGarageMode(false);
     setLearned(undefined);
     setJepaDriver(undefined);
@@ -165,6 +170,7 @@ export default function RacingApp() {
     const nextRace = new RaceWorld({ count: 4, ghost: false, countdown: 3 });
     const driver = createJepaRaceDriver(result.bundle, { seed: 42 });
     setTrainingMode(false);
+    setAutonomousMode(false);
     setGarageMode(false);
     setLearned(undefined);
     setReference(false);
@@ -279,7 +285,7 @@ export default function RacingApp() {
         </a>
         <nav aria-label="Modes">
           <button
-            className={!race && !trainingMode && !garageMode ? "active" : ""}
+            className={!race && !trainingMode && !garageMode && !autonomousMode ? "active" : ""}
             onClick={() => resetSession(false)}
           >
             {t.drive}
@@ -293,6 +299,7 @@ export default function RacingApp() {
               setStarted(false);
               setTrainingInitialMode("classic");
               setTrainingMode(true);
+              setAutonomousMode(false);
               setGarageMode(false);
               setLearned(undefined);
               setJepaDriver(undefined);
@@ -311,6 +318,7 @@ export default function RacingApp() {
               setStarted(false);
               setTrainingInitialMode("jepa");
               setTrainingMode(true);
+              setAutonomousMode(false);
               setGarageMode(false);
               setLearned(undefined);
               setJepaDriver(undefined);
@@ -320,12 +328,31 @@ export default function RacingApp() {
             {t.jepa}
           </button>
           <button
+            className={autonomousMode ? "active" : ""}
+            data-testid="nav-autonomous-jepa"
+            onClick={() => {
+              keys.clear();
+              setPaused(true);
+              setRace(undefined);
+              setStarted(false);
+              setTrainingMode(false);
+              setGarageMode(false);
+              setLearned(undefined);
+              setJepaDriver(undefined);
+              setAutonomousMode(true);
+              setFollow(0);
+            }}
+          >
+            {t.autonomous}
+          </button>
+          <button
             className={(race && !jepaDriver) || garageMode ? "active" : ""}
             data-testid="nav-race"
             onClick={() => {
               keys.clear();
               setPaused(true);
               setTrainingMode(false);
+              setAutonomousMode(false);
               setGarageMode(true);
               setJepaDriver(undefined);
             }}
@@ -345,6 +372,12 @@ export default function RacingApp() {
         </button>
       </header>
       <main className="race-layout">
+        {autonomousMode ? (
+          <Suspense fallback={<aside className="race-sidebar"><p>{t.loading}</p></aside>}>
+            <AutonomousJepaPanel lang={lang} />
+          </Suspense>
+        ) : (
+          <>
         <aside className="race-sidebar">
           {garageMode ? (
             <Suspense fallback={<p>{t.loading}</p>}>
@@ -766,6 +799,8 @@ export default function RacingApp() {
             </div>
           </div>
         </section>
+          </>
+        )}
       </main>
     </div>
   );
