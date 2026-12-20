@@ -1,0 +1,47 @@
+{
+  "name": "@ignitionai/jepa",
+  "version": "0.1.0",
+  "description": "Ignition JEPA — self-supervised world models, topology generator, validator, TF.js trainer, and zero-dependency Float32Array MPC runtime",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "module": "dist/index.js",
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run --config ../../vitest.config.ts packages/jepa",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "jepa",
+    "world-model",
+    "mpc",
+    "planning",
+    "tensorflow",
+    "browser",
+    "ignitionai"
+  ],
+  "author": "salim4n (@IgnitionAI)",
+  "license": "MIT",
+  "dependencies": {
+    "@ignitionai/core": "workspace:*",
+    "@tensorflow/tfjs": "^4.22.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "vitest": "^3.1.1"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./runtime": {
+      "types": "./dist/runtime/index.d.ts",
+      "import": "./dist/runtime/index.js"
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import type { TrainingEnv } from '@ignitionai/core';
+import type { TrainingEnv, WorldSpec } from '@ignitionai/core';
 import { OvalTrack } from './track';
 
 const SPEED = 0.15;
@@ -31,6 +31,21 @@ const CENTERLINE_WEIGHT = 0.2;   // small reward for staying near middle
 
 export class CircuitEnv implements TrainingEnv {
   actions = ['steer_left', 'straight', 'steer_right'];
+
+  readonly worldSpec: WorldSpec = {
+    dt: SIMULATION_STEP_SECONDS,
+    planningHorizonSec: 0.6,
+    actionRepeat: 1,
+    actionSpace: { type: 'discrete', n: 3 },
+    observations: [
+      { name: 'lateral_offset', slice: [0, 1], kind: 'continuous', bounds: [-1, 1] },
+      { name: 'heading_error', slice: [1, 1], kind: 'continuous', bounds: [-1, 1] },
+      { name: 'track_margins', slice: [2, 2], kind: 'continuous', bounds: [0, 1] },
+      { name: 'track_progress', slice: [4, 1], kind: 'continuous', bounds: [0, 1] },
+    ],
+    stochasticity: 'deterministic',
+    inferenceBudgetMs: 4,
+  };
 
   readonly track: OvalTrack;
   carX: number;

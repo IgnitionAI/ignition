@@ -3,6 +3,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { useGLTF, useProgress } from "@react-three/drei";
 import * as THREE from "three";
 import type { LearnedRace } from "./learned-race";
+import type { JepaRaceDriver } from "./jepa-driver";
 import { RacingCamera } from "./camera";
 import { referenceAction } from "./reference";
 import { RaceWorld } from "./race";
@@ -144,6 +145,7 @@ function Driver({
   race,
   reference = false,
   learned,
+  jepaDriver,
 }: {
   world: DrivingWorld;
   keys: Set<string>;
@@ -152,6 +154,7 @@ function Driver({
   race?: RaceWorld;
   reference?: boolean;
   learned?: LearnedRace;
+  jepaDriver?: JepaRaceDriver;
 }) {
   const { active: loading } = useProgress();
   const accumulator = useRef(0),
@@ -164,6 +167,12 @@ function Driver({
       while (accumulator.current >= DRIVING_CONTRACT.dt) {
         const action = actionFromKeys(keys);
         if (learned) learned.step(action);
+        else if (race && jepaDriver)
+          race.step(
+            race.drivers.map((d, i) =>
+              i === 0 ? jepaDriver.action(race, 0) : referenceAction(d.world),
+            ),
+          );
         else if (race)
           race.step(
             race.drivers.map((d, i) =>
@@ -194,6 +203,7 @@ export function RacingScene(props: {
   race?: RaceWorld;
   reference?: boolean;
   learned?: LearnedRace;
+  jepaDriver?: JepaRaceDriver;
 }) {
   return (
     <Canvas shadows camera={{ fov: 55, near: 0.1, far: 600 }} dpr={[1, 1.5]}>

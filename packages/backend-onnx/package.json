@@ -27,6 +27,7 @@
   "dependencies": {
     "@huggingface/hub": "^1.1.2",
     "@ignitionai/core": "workspace:*",
+    "@ignitionai/jepa": "workspace:*",
     "onnxruntime-common": "^1.17.0",
     "onnxruntime-node": "^1.17.0",
     "zod": "^3.22.0"
