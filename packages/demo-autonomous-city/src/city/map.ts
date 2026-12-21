@@ -275,21 +275,21 @@ const SEGMENTS: RoadSegment[] = [
   seg('dt_ne', 'dt_e'),
   seg('dt_e', 'dt_se'),
 
-  // East Roundabout loop + connectors
-  seg('rb_e_w', 'rb_e_s', { isRoundabout: true, speedLimitKmh: 40, width: 10 }),
-  seg('rb_e_s', 'rb_e_e', { isRoundabout: true, speedLimitKmh: 40, width: 10 }),
-  seg('rb_e_e', 'rb_e_n', { isRoundabout: true, speedLimitKmh: 40, width: 10 }),
-  seg('rb_e_n', 'rb_e_w', { isRoundabout: true, speedLimitKmh: 40, width: 10 }),
+  // East Roundabout loop (strict one-way counter-clockwise: W -> S -> E -> N -> W) + connectors
+  seg('rb_e_w', 'rb_e_s', { isRoundabout: true, bidirectional: false, speedLimitKmh: 40, width: 10 }),
+  seg('rb_e_s', 'rb_e_e', { isRoundabout: true, bidirectional: false, speedLimitKmh: 40, width: 10 }),
+  seg('rb_e_e', 'rb_e_n', { isRoundabout: true, bidirectional: false, speedLimitKmh: 40, width: 10 }),
+  seg('rb_e_n', 'rb_e_w', { isRoundabout: true, bidirectional: false, speedLimitKmh: 40, width: 10 }),
   seg('dt_e', 'rb_e_w', { speedLimitKmh: 45, width: 12 }),
   seg('rb_e_e', 'rr_e', { speedLimitKmh: 70, width: 12, zone: 'ring_road' }),
   seg('rb_e_n', 'res_e', { speedLimitKmh: 40, width: 10 }),
   seg('rb_e_s', 'com_e', { speedLimitKmh: 40, width: 10 }),
 
-  // West Roundabout loop + connectors
-  seg('rb_w_e', 'rb_w_n', { isRoundabout: true, speedLimitKmh: 40, width: 10 }),
-  seg('rb_w_n', 'rb_w_w', { isRoundabout: true, speedLimitKmh: 40, width: 10 }),
-  seg('rb_w_w', 'rb_w_s', { isRoundabout: true, speedLimitKmh: 40, width: 10 }),
-  seg('rb_w_s', 'rb_w_e', { isRoundabout: true, speedLimitKmh: 40, width: 10 }),
+  // West Roundabout loop (strict one-way counter-clockwise: E -> N -> W -> S -> E) + connectors
+  seg('rb_w_e', 'rb_w_n', { isRoundabout: true, bidirectional: false, speedLimitKmh: 40, width: 10 }),
+  seg('rb_w_n', 'rb_w_w', { isRoundabout: true, bidirectional: false, speedLimitKmh: 40, width: 10 }),
+  seg('rb_w_w', 'rb_w_s', { isRoundabout: true, bidirectional: false, speedLimitKmh: 40, width: 10 }),
+  seg('rb_w_s', 'rb_w_e', { isRoundabout: true, bidirectional: false, speedLimitKmh: 40, width: 10 }),
   seg('dt_w', 'rb_w_e', { speedLimitKmh: 45, width: 12 }),
   seg('rb_w_w', 'rr_w', { speedLimitKmh: 70, width: 12, zone: 'ring_road' }),
   seg('rb_w_n', 'res_w', { speedLimitKmh: 40, width: 10 }),
@@ -542,7 +542,7 @@ const POIS: CityPoi[] = [
     id: 'ring_road',
     name: 'Rocade Express',
     x: 95,
-    z: 0,
+    z: 45,
     zone: 'ring_road',
     description: 'Rocade périphérique 2 voies rapide (90 km/h)',
   },
@@ -776,18 +776,10 @@ export function projectToRoad(x: number, z: number, heading?: number): RoadProje
     const halfWidth = rb.roadWidth * 0.5;
     const distToCurb = halfWidth - distFromCenterline;
 
-    // Counter-clockwise tangent in +X East / +Z North is (-uz, ux)
-    let dirX = -uz;
-    let dirZ = ux;
-    let alignment = 0;
-    if (hasHeading) {
-      const dot = dirX * headX + dirZ * headZ;
-      if (dot < 0) {
-        dirX = -dirX;
-        dirZ = -dirZ;
-      }
-      alignment = Math.abs(dot);
-    }
+    // Counter-clockwise tangent in +X East / +Z North is strictly one-way (-uz, ux)
+    const dirX = -uz;
+    const dirZ = ux;
+    const alignment = hasHeading ? Math.max(0, dirX * headX + dirZ * headZ) : 0;
 
     const roadHeading = Math.atan2(dirZ, dirX);
     const rightNormX = dirZ;

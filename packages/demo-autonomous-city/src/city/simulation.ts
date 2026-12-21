@@ -133,10 +133,10 @@ export function stepEgoKinematics(
 ): EgoKinematicsPose {
   const a = clamp(Math.round(action), 0, 5) as CityActionIndex;
 
-  // Speed-dependent steering limit preserves full nimble lock <= 20 km/h for city turns,
+  // Speed-dependent steering limit preserves full nimble lock <= 22 km/h for city turns,
   // roundabouts, and Auto-Park while clamping tightly at highway speeds on the Rocade.
-  const excessSpeed = Math.max(0, Math.abs(pose.speed) - 5.5);
-  const maxSteer = EGO_MAX_STEER_RAD / (1 + 0.055 * excessSpeed * excessSpeed);
+  const excessSpeed = Math.max(0, Math.abs(pose.speed) - 6.0);
+  const maxSteer = EGO_MAX_STEER_RAD / (1 + 0.052 * excessSpeed * excessSpeed);
 
   let targetSteer = 0;
   let accel = 0;
@@ -258,7 +258,7 @@ export class CitySimulation {
     };
     this.mode = 'navigate';
     this.targetBayId = null;
-    this.destination = { x: 95, z: 0, label: 'Rocade Express' };
+    this.destination = { x: 95, z: 45, label: 'Rocade Express' };
     this.route = computeRoute(
       startX,
       startZ,
@@ -527,14 +527,15 @@ export class CitySimulation {
       break;
     }
 
-    // 3. Auto-Park completion check
+    // 3. Auto-Park completion check (strict centering & straight alignment inside bay)
     if (this.mode === 'autopark' && this.targetBayId) {
       const bay = getParkingBayById(this.targetBayId);
       if (bay) {
-        const distToBay = Math.hypot(bay.x - this.ego.x, bay.z - this.ego.z);
+        const dxBay = Math.abs(this.ego.x - bay.x);
+        const dzBay = Math.abs(this.ego.z - bay.z);
         const headingErr = Math.abs(normalizeAngle(this.ego.heading - bay.heading));
-        const aligned = headingErr < 0.45 || Math.abs(headingErr - Math.PI) < 0.45;
-        if (distToBay < 1.35 && aligned && Math.abs(this.ego.speed) < 1.2) {
+        const aligned = headingErr < 0.14 || Math.abs(headingErr - Math.PI) < 0.14;
+        if (dxBay < 0.55 && dzBay < 0.65 && aligned && Math.abs(this.ego.speed) < 1.0) {
           this.mode = 'parked';
           this.ego.speed = 0;
           this.ego.gear = 'P';

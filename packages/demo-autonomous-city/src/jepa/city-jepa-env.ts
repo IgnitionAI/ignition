@@ -206,6 +206,8 @@ export function resolveActiveTarget(sim: CitySimLike): CityTargetPose {
   let upcomingTurnRad = 0;
   let distWalkedForTurn = 0;
 
+  const turnLookaheadM = Math.max(16.0, Math.abs(ego.speed) * 1.9);
+
   // Walk along right-hand lane vertices from segStartIdx forward
   for (let k = segStartIdx; k < waypoints.length; k++) {
     const wp = waypoints[k];
@@ -216,11 +218,11 @@ export function resolveActiveTarget(sim: CitySimLike): CityTargetPose {
     const stepDz = lanePt.z - cursorZ;
     const stepLen = Math.hypot(stepDx, stepDz);
 
-    // Measure upcoming corner angle within 14m
+    // Measure upcoming corner angle within speed-scaled lookahead (up to ~42m on Rocade)
     if (k > segStartIdx) {
       const dot = clamp(prevDirX * segDir.dx + prevDirZ * segDir.dz, -1, 1);
       const turnAngle = Math.acos(dot);
-      if (distWalkedForTurn < 14.0 && turnAngle > upcomingTurnRad) {
+      if (distWalkedForTurn < turnLookaheadM && turnAngle > upcomingTurnRad) {
         upcomingTurnRad = turnAngle;
       }
       // Anti-corner-cutting guard: if a sharp turn (> ~30 deg) begins at cursor
@@ -255,7 +257,7 @@ export function resolveActiveTarget(sim: CitySimLike): CityTargetPose {
     prevDirX = segDir.dx;
     prevDirZ = segDir.dz;
 
-    if (remaining <= 0 && distWalkedForTurn >= 14.0) break;
+    if (remaining <= 0 && distWalkedForTurn >= turnLookaheadM) break;
   }
 
   const dx = targetX - ego.x;
@@ -606,31 +608,43 @@ export function referenceCityPolicy(
 
   // Auto-Park final maneuver (inside the shopping center parking lot)
   if (sim.mode === 'autopark' && target.isFinalParkingBay && target.bay) {
-    const dx = target.bay.x - ego.x;
-    const dz = target.bay.z - ego.z;
-    const dist = Math.hypot(dx, dz);
-    const relFwd = dx * fwdX + dz * fwdZ;
-    const relLat = dx * leftX + dz * leftZ;
+    const bay = target.bay;
+    const dxBay = ego.x - bay.x;
+    const dzBay = ego.z - bay.z; // > 0 means still North of bay center (toward aisle)
+    const headingErr = normalizeAngle(bay.heading - ego.heading); // bay.heading = +PI/2 (nose North)
+    const absHeadingErr = Math.abs(headingErr);
 
-    if (dist < 1.25) {
-      return 3; // brake inside bay to trigger parked state
+    // 1. Already squarely centered and straight inside the bay -> brake to trigger 'parked'
+    if (Math.abs(dxBay) < 0.5 && Math.abs(dzBay) < 0.6 && absHeadingErr < 0.13) {
+      return 3;
     }
 
-    // If bay is behind or strongly offset laterally while close, use reverse gear!
-    if (relFwd < 1.0) {
-      // Reversing into the bay: positive steering turns rear right (heading decreases when speed < 0)
-      // Since yawRate = (speed / L) * tan(steering) and speed < 0:
-      // steering > 0 (reverse_left, action 4) -> yawRate < 0 (nose swings right, tail swings left/+relLat)
-      // steering < 0 (reverse_right, action 5) -> yawRate > 0 (nose swings left, tail swings right/-relLat)
-      if (Math.abs(ego.speed) > 2.4) return 3;
-      return relLat >= 0 ? 4 : 5;
+    // 2. If overshot too far South past bay center, pull forward gently while correcting heading
+    if (dzBay < -0.55) {
+      if (ego.speed > 1.8) return 3;
+      if (headingErr > 0.08) return 0; // turn nose left (+heading)
+      if (headingErr < -0.08) return 2; // turn nose right (-heading)
+      return 1;
     }
 
-    // Forward gentle approach toward bay
-    if (ego.speed > 3.0) return 3;
-    if (relLat > 0.6) return 0;
-    if (relLat < -0.6) return 2;
-    return 1;
+    // 3. Reverse into the bay:
+    //    When reversing (speed < 0), yawRate = (speed / L) * tan(steering):
+    //    - action 5 (reverse_right, steer < 0) => yawRate > 0 (increases heading toward +PI/2, swings tail South-West)
+    //    - action 4 (reverse_left,  steer > 0) => yawRate < 0 (decreases heading away from +PI/2, swings tail South-East)
+    if (Math.abs(ego.speed) > 2.2) return 3;
+
+    // Desired heading while backing in: tilt slightly toward bay.x to eliminate lateral offset dxBay
+    const lateralCorrectionRad = clamp(dxBay * 0.25, -0.35, 0.35);
+    const desiredHeading = normalizeAngle(bay.heading - lateralCorrectionRad);
+    const errToDesired = normalizeAngle(desiredHeading - ego.heading);
+
+    if (errToDesired > 0.04) {
+      return 5; // reverse_right increases heading
+    }
+    if (errToDesired < -0.04) {
+      return 4; // reverse_left decreases heading
+    }
+    return dxBay >= 0 ? 5 : 4;
   }
 
   // Safety checks for navigation mode
@@ -688,12 +702,19 @@ export function referenceCityPolicy(
     }
   }
 
-  // Speed limit compliance + gentle corner deceleration for 90-degree turns
+  // Speed limit compliance + smooth curve deceleration for Rocade bends & 90-degree city turns
   const headingErr = normalizeAngle(target.heading - ego.heading);
   const absHeadingErr = Math.abs(headingErr);
   let targetSpeedMs = Math.max(4.5, target.speedLimitMs * 0.92);
-  if (absHeadingErr > 0.45 || target.upcomingTurnRad > 0.55) {
-    targetSpeedMs = Math.min(targetSpeedMs, 4.2);
+  if (target.upcomingTurnRad > 0.22) {
+    const curveSpeedMs =
+      ego.zone === 'ring_road'
+        ? clamp(15.5 - target.upcomingTurnRad * 6.5, 9.0, 15.0)
+        : 4.2;
+    targetSpeedMs = Math.min(targetSpeedMs, curveSpeedMs);
+  }
+  if (absHeadingErr > 0.45) {
+    targetSpeedMs = Math.min(targetSpeedMs, ego.zone === 'ring_road' ? 9.5 : 4.2);
   }
   if (ego.speed > targetSpeedMs + 1.0) {
     return 3;

@@ -275,7 +275,7 @@ describe('CityJepaEnv & Ignition JEPA Urban / Auto-Park Pilot', () => {
       let unalertedZeroSpeedTicks = 0;
       let froze = false;
 
-      for (let macro = 0; macro < 400; macro++) {
+      for (let macro = 0; macro < 550; macro++) {
         const decision = driver.decide(sim);
         for (let r = 0; r < 3; r++) {
           sim.step(decision.action, 1 / 30);
@@ -298,7 +298,37 @@ describe('CityJepaEnv & Ignition JEPA Urban / Auto-Park Pilot', () => {
       driver.dispose();
     }
 
-    // Auto-Park P2 reaches parked state cleanly
+    // High-speed Rocade NE + NW curves: 0 off-road ticks, mean |laneError| < 0.6m
+    {
+      const rocSim = new CitySimulation();
+      rocSim.ego.x = 97.6;
+      rocSim.ego.z = 0;
+      rocSim.ego.heading = Math.PI / 2;
+      rocSim.ego.speed = 15;
+      rocSim.setDestination(-95, 0, 'Rocade Ouest');
+      const rocDriver = createCityJepaDriver(bundle, { initialProfile: 'comfort', seed: 42 });
+      let offRoad = 0;
+      let laneErrSum = 0;
+      let ticks = 0;
+      let maxSpeed = 0;
+      for (let macro = 0; macro < 260; macro++) {
+        const dec = rocDriver.decide(rocSim);
+        for (let r = 0; r < 3; r++) {
+          rocSim.step(dec.action, 1 / 30);
+          if (!rocSim.ego.isOnRoad) offRoad += 1;
+          laneErrSum += Math.abs(rocSim.ego.laneError);
+          maxSpeed = Math.max(maxSpeed, rocSim.ego.speed);
+          ticks += 1;
+        }
+        if (Math.hypot(rocSim.destination.x - rocSim.ego.x, rocSim.destination.z - rocSim.ego.z) < 6.5) break;
+      }
+      expect(offRoad).toBe(0);
+      expect(laneErrSum / Math.max(1, ticks)).toBeLessThan(0.6);
+      expect(maxSpeed).toBeGreaterThan(19); // > 68 km/h on Rocade straights
+      rocDriver.dispose();
+    }
+
+    // Auto-Park P2 reaches surgically centered & straight parked state (<0.55m lat, <0.65m lon, <8 deg)
     const parkSim = new CitySimulation();
     parkSim.startAutoPark('P2', { teleportToLot: true });
     const parkDriver = createCityJepaDriver(bundle, { initialProfile: 'comfort', seed: 42 });
@@ -313,6 +343,8 @@ describe('CityJepaEnv & Ignition JEPA Urban / Auto-Park Pilot', () => {
     }
     expect(parkBuildingHits).toBe(0);
     expect(parkSim.mode).toBe('parked');
+    expect(Math.abs(parkSim.ego.x - parkSim.destination.x)).toBeLessThan(0.55);
+    expect(Math.abs(parkSim.ego.z - parkSim.destination.z)).toBeLessThan(0.65);
     parkDriver.dispose();
-  }, 25000);
+  }, 30000);
 });
