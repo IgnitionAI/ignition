@@ -143,6 +143,42 @@ describe('demo-autonomous-city map & A* router', () => {
     expect(offRoad.isInParkingLot).toBe(false);
     expect(offRoad.distToCurb).toBeLessThan(0);
   });
+
+  it('keeps all non-roundabout road corridors clear of buildings and trees, and enforces one-way CCW roundabouts', () => {
+    for (const seg of CITY_MAP.segments) {
+      if (seg.isRoundabout) {
+        expect(seg.bidirectional).toBe(false);
+        continue;
+      }
+      const a = CITY_MAP.nodeById[seg.from];
+      const b = CITY_MAP.nodeById[seg.to];
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      const steps = Math.max(4, Math.ceil(len / 1.5));
+      const dx = (b.x - a.x) / len;
+      const dz = (b.z - a.z) / len;
+      const nx = dz;
+      const nz = -dx;
+      const halfW = seg.width * 0.5;
+
+      for (const bld of CITY_MAP.buildings) {
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const cx = a.x + (b.x - a.x) * t;
+          const cz = a.z + (b.z - a.z) * t;
+          for (const lat of [-halfW, 0, halfW]) {
+            const px = cx + nx * lat;
+            const pz = cz + nz * lat;
+            const ddx = Math.max(Math.abs(px - bld.x) - bld.w * 0.5, 0);
+            const ddz = Math.max(Math.abs(pz - bld.z) - bld.d * 0.5, 0);
+            expect(
+              Math.hypot(ddx, ddz),
+              `Road ${seg.id} overlaps ${bld.id} at (${px.toFixed(1)}, ${pz.toFixed(1)})`,
+            ).toBeGreaterThanOrEqual(0.5);
+          }
+        }
+      }
+    }
+  });
 });
 
 describe('CitySimulation kinematics, 2D collisions, traffic, Auto-Park, and events', () => {

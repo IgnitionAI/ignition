@@ -513,8 +513,9 @@ const BUILDINGS: CityBuilding[] = [
   { id: 'b_res_n_5', x: -51, z: 63, w: 9, d: 7, h: 6, kind: 'residential', color: '#64748b' },
   { id: 'b_res_n_6', x: 51, z: 63, w: 9, d: 7, h: 6.5, kind: 'residential', color: '#78716c' },
 
-  // South Commercial Center & Residential (z in [-86, -38])
-  { id: 'b_mall_main', x: 0, z: -83, w: 46, d: 6.0, h: 8.5, kind: 'mall', color: '#0f766e', label: 'CENTRE COMMERCIAL' },
+  // South Commercial Center (West & East wings flanking the x=0 South Rocade boulevard) & Residential
+  { id: 'b_mall_west', x: -19, z: -83.5, w: 20, d: 5.6, h: 8.5, kind: 'mall', color: '#0f766e', label: 'CENTRE COMMERCIAL' },
+  { id: 'b_mall_east', x: 19, z: -83.5, w: 20, d: 5.6, h: 8.5, kind: 'mall', color: '#0f766e', label: 'GALERIE SUD' },
   { id: 'b_res_s_1', x: -16, z: -39.5, w: 8.5, d: 5.5, h: 6, kind: 'residential', color: '#64748b' },
   { id: 'b_res_s_2', x: 16, z: -39.5, w: 8.5, d: 5.5, h: 6, kind: 'residential', color: '#78716c' },
   { id: 'b_res_s_3', x: -51, z: -62, w: 9, d: 10, h: 6.5, kind: 'residential', color: '#64748b' },
@@ -525,8 +526,8 @@ const BUILDINGS: CityBuilding[] = [
   { id: 'tree_rb_w', x: -62, z: 0, w: 3.6, d: 3.6, h: 6, kind: 'tree', color: '#10b981' },
   { id: 'tree_school_1', x: -29, z: 63, w: 2.8, d: 2.8, h: 5, kind: 'tree', color: '#22c55e' },
   { id: 'tree_school_2', x: -7, z: 63, w: 2.8, d: 2.8, h: 5, kind: 'tree', color: '#22c55e' },
-  { id: 'tree_mall_w', x: -31.5, z: -69, w: 2.8, d: 2.8, h: 5, kind: 'tree', color: '#22c55e' },
-  { id: 'tree_mall_e', x: 31.5, z: -69, w: 2.8, d: 2.8, h: 5, kind: 'tree', color: '#22c55e' },
+  { id: 'tree_mall_w', x: -33.5, z: -83.5, w: 2.4, d: 2.4, h: 5, kind: 'tree', color: '#22c55e' },
+  { id: 'tree_mall_e', x: 33.5, z: -83.5, w: 2.4, d: 2.4, h: 5, kind: 'tree', color: '#22c55e' },
 ];
 
 const POIS: CityPoi[] = [
