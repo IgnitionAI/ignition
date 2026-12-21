@@ -179,6 +179,31 @@ describe('demo-autonomous-city map & A* router', () => {
       }
     }
   });
+
+  it('never schedules an illegal 180-degree U-turn when destination is behind the vehicle (downtown & Rocade)', () => {
+    // 1. Mid-block downtown heading East (+X), destination directly behind (-28, 0)
+    const dtRoute = computeRoute(-14, -2.1, -28, 0, 0);
+    expect(dtRoute.waypoints.length).toBeGreaterThan(3);
+    // Must continue East toward dt_c (0, 0) and loop around a block rather than reversing immediately
+    expect(dtRoute.waypoints[1].x).toBeGreaterThan(-14);
+    for (let i = 1; i < dtRoute.waypoints.length - 1; i++) {
+      const a = dtRoute.waypoints[i - 1];
+      const b = dtRoute.waypoints[i];
+      const c = dtRoute.waypoints[i + 1];
+      const d1 = Math.hypot(b.x - a.x, b.z - a.z);
+      const d2 = Math.hypot(c.x - b.x, c.z - b.z);
+      if (d1 > 1 && d2 > 1) {
+        const cos = ((b.x - a.x) * (c.x - b.x) + (b.z - a.z) * (c.z - b.z)) / (d1 * d2);
+        expect(cos).toBeGreaterThan(-0.5); // no 180-degree hairpin reversal
+      }
+    }
+
+    // 2. On East Rocade heading North (+PI/2), destination behind at (95, -45)
+    const rrRoute = computeRoute(97.6, 10, 95, -45, Math.PI / 2);
+    expect(rrRoute.waypoints.length).toBeGreaterThan(3);
+    // Must continue North toward rr_ene (95, 45) instead of U-turning on the 90 km/h Rocade
+    expect(rrRoute.waypoints[1].z).toBeGreaterThan(10);
+  });
 });
 
 describe('CitySimulation kinematics, 2D collisions, traffic, Auto-Park, and events', () => {

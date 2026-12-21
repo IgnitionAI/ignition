@@ -1034,7 +1034,7 @@ export function computeRoute(
       Math.hypot(goalNode.x - nearestStart.x, goalNode.z - nearestStart.z) / MAX_SPEED_MS;
   } else {
     const nearestDist = Math.hypot(nearestStart.x - fromX, nearestStart.z - fromZ);
-    const maxCandidateDist = Math.max(nearestDist * 2.5 + 16, 36);
+    const maxCandidateDist = Math.max(nearestDist * 2.5 + 16, 52);
     const candidates = NODES
       .map((node) => ({ node, dist: Math.hypot(node.x - fromX, node.z - fromZ) }))
       .filter((c) => c.dist <= maxCandidateDist)
@@ -1049,10 +1049,10 @@ export function computeRoute(
       if (dist > 2.0) {
         const cosAngle = ((node.x - fromX) * headX + (node.z - fromZ) * headZ) / dist;
         if (cosAngle < 0) {
-          // Strong penalty for starting at a node behind the car
-          initialG += (1 - cosAngle) * 8.0;
+          // Strongly forbid reversing to a node behind the vehicle when a forward route exists
+          initialG += (1 - cosAngle) * 45.0;
         } else if (cosAngle < 0.5) {
-          initialG += (0.5 - cosAngle) * 2.0;
+          initialG += (0.5 - cosAngle) * 4.0;
         }
       }
       openSet.add(node.id);
@@ -1086,25 +1086,31 @@ export function computeRoute(
     openSet.delete(current);
 
     const curNode = NODE_BY_ID[current];
-    const isNearStartNode =
-      hasHeading &&
-      startSet.has(current) &&
-      !cameFrom[current] &&
-      Math.hypot(curNode.x - fromX, curNode.z - fromZ) <= 4.0;
+    const isStartNode = hasHeading && startSet.has(current) && !cameFrom[current];
+    let inDirX = headX;
+    let inDirZ = headZ;
+    if (isStartNode) {
+      const dStart = Math.hypot(curNode.x - fromX, curNode.z - fromZ);
+      if (dStart > 2.5) {
+        inDirX = (curNode.x - fromX) / dStart;
+        inDirZ = (curNode.z - fromZ) / dStart;
+      }
+    }
 
     const neighbors = ADJACENCY[current] ?? [];
     for (const edge of neighbors) {
       let edgePenalty = 0;
-      if (isNearStartNode) {
+      if (isStartNode) {
         const nextNode = NODE_BY_ID[edge.to];
         const edx = nextNode.x - curNode.x;
         const edz = nextNode.z - curNode.z;
         const edist = Math.hypot(edx, edz);
         if (edist > 1e-4) {
-          const edgeCos = (edx * headX + edz * headZ) / edist;
-          if (edgeCos < -0.35) {
-            // Penalize immediate 180-degree U-turn out of the starting intersection
-            edgePenalty = 14.0;
+          const edgeCos = (edx * inDirX + edz * inDirZ) / edist;
+          if (edgeCos < -0.45) {
+            // Forbid immediate 180-degree U-turn at the first intersection/highway node;
+            // route legally around the block, through a roundabout, or via the next exit.
+            edgePenalty = 65.0;
           }
         }
       }
