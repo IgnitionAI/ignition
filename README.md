@@ -7,6 +7,8 @@
 > **The ML-Agents of the JavaScript creative ecosystem.**
 > Train reinforcement learning agents directly in the browser. Deploy anywhere via ONNX.
 
+[Documentation](https://ignitionai.dev/docs) · [Live Demos](https://ignitionai.dev/docs/demos) · [AI Agent Skills (`skills/`)](./skills/README.md) · [`llms.txt`](https://ignitionai.dev/llms.txt)
+
 IgnitionAI is an open-source RL framework built for creative developers working with **Three.js**, **React Three Fiber**, and the broader JS/TS stack. Describe your world in a class, call `env.train('dqn')`, and watch your agent learn in real time — no Python, no server, no GPU cluster.
 
 ---
@@ -49,6 +51,39 @@ env.train('dqn');      // Zero config. It just works.
 ```
 
 That's it. The agent starts learning. The pole stays up.
+
+---
+
+## Use with AI Coding Agents (Agent Skills)
+
+Using Claude Code, Codex, Cursor, Windsurf, Antigravity, or GitHub Copilot? Install all **10 IgnitionAI Agent Skills** so your AI assistant knows the exact `@ignitionai/*` API, runnable examples, JEPA world models, evaluation rules, and ONNX export workflow out of the box:
+
+```bash
+# Any project, no clone required:
+npx skills add IgnitionAI/ignition
+
+# From a cloned Ignition repo (zero dependencies):
+pnpm run skills:install                    # → .claude/skills/
+pnpm run skills:install -- --target all    # → .claude, .agents, .cursor
+pnpm run skills:list                       # list all 10 skills
+```
+
+Prefer a single link to paste or give to any LLM? Point it to **[`https://ignitionai.dev/llms.txt`](https://ignitionai.dev/llms.txt)**.
+
+| I want my AI agent to… | Skill |
+|---|---|
+| Install packages, run CartPole, and pick the next skill | [`ignition-quickstart`](./skills/ignition-quickstart/SKILL.md) |
+| Write & validate a custom `TrainingEnv` | [`ignition-create-env`](./skills/ignition-create-env/SKILL.md) |
+| Pick DQN / PPO / Q-Table and run a bounded loop | [`ignition-train`](./skills/ignition-train/SKILL.md) |
+| Separate training from greedy inference (incl. R3F) | [`ignition-train-infer-split`](./skills/ignition-train-infer-split/SKILL.md) |
+| Shape rewards without breaking the real task | [`ignition-reward-shaping`](./skills/ignition-reward-shaping/SKILL.md) |
+| Debug flat rewards, NaN values, or tensor leaks | [`ignition-debug-training`](./skills/ignition-debug-training/SKILL.md) |
+| Evaluate a frozen policy across seeds | [`ignition-evaluate`](./skills/ignition-evaluate/SKILL.md) |
+| Save, version, and reload checkpoints | [`ignition-save-load`](./skills/ignition-save-load/SKILL.md) |
+| Export a TF.js policy to ONNX (`OnnxAgent` / Unity Sentis) | [`ignition-export-onnx`](./skills/ignition-export-onnx/SKILL.md) |
+| Build, quantize & deploy JEPA world models + MPC planners | [`ignition-jepa`](./skills/ignition-jepa/SKILL.md) |
+
+Full conventions and manual install instructions live in [`skills/README.md`](./skills/README.md).
 
 ---
 

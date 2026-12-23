@@ -12,6 +12,7 @@ import { demos } from './demos'
 import { demoCatalog } from './demo-catalog'
 import { playground } from './playground'
 import { quickstart } from './quickstart'
+import { skills } from './skills'
 import { pricing } from './pricing'
 import { changelog } from './changelog'
 import { blog } from './blog'
@@ -31,6 +32,7 @@ const fr = {
   demoCatalog,
   playground,
   quickstart,
+  skills,
   pricing,
   changelog,
   blog,

@@ -1,0 +1,79 @@
+---
+title: AI Agent Skills
+description: Install all 10 official IgnitionAI Agent Skills in one command so Claude Code, Codex, Cursor, Windsurf, Antigravity, or Copilot can build, debug, evaluate, and export RL and JEPA agents accurately.
+---
+
+# AI Agent Skills
+
+IgnitionAI ships **10 official Agent Skills** (`SKILL.md` guides with runnable examples and Vitest tests for `@ignitionai/*` **0.2.0**). Once installed, your coding agent knows the exact public API, avoids hallucinated options, separates training from inference, and measures results across seeds.
+
+## Install in one command
+
+From any project — no clone required:
+
+```bash
+npx skills add IgnitionAI/ignition
+```
+
+Compatible with **Claude Code**, **Codex**, **Cursor**, **Windsurf**, **Antigravity**, **GitHub Copilot**, and any assistant supporting the Agent Skills convention.
+
+## Using an LLM without Agent Skills?
+
+Point your AI assistant straight at our machine-readable index:
+
+- [`/llms.txt`](/llms.txt) — concise overview, install command, 7-line CartPole quickstart, links to all 10 `SKILL.md` files, and docs map.
+
+You can paste the URL (`https://ignitionai.dev/llms.txt`) directly into ChatGPT, Claude, Gemini, or any coding agent prompt.
+
+## Install from a cloned repository
+
+If you already cloned `IgnitionAI/ignition`, use the built-in zero-dependency installer:
+
+```bash
+pnpm run skills:list                                        # list all 10 skills
+pnpm run skills:install                                     # → .claude/skills/
+pnpm run skills:install -- --target agents                  # → .agents/skills/
+pnpm run skills:install -- --target cursor                  # → .cursor/skills/
+pnpm run skills:install -- --target all                     # → .claude, .agents, .cursor
+pnpm run skills:install -- --global                         # → ~/.claude/skills/
+pnpm run skills:install -- --only ignition-quickstart,ignition-train
+pnpm run skills:install -- --dry-run --target all           # preview only
+```
+
+### Manual copy
+
+Copy any skill folder as a complete unit (including `examples/` and `references/`) into your agent's skills directory:
+
+```bash
+cp -R skills/ignition-quickstart .claude/skills/ignition-quickstart
+```
+
+## I want… → Skill
+
+| Goal | Skill | What it teaches the agent |
+|---|---|---|
+| Start from zero & route to the right skill | [`ignition-quickstart`](https://github.com/IgnitionAI/ignition/blob/main/skills/ignition-quickstart/SKILL.md) | Install packages, run CartPole, bound and stop the loop, pick the next skill. |
+| Build a custom environment | [`ignition-create-env`](https://github.com/IgnitionAI/ignition/blob/main/skills/ignition-create-env/SKILL.md) | Implement `TrainingEnv`, distinguish `terminated` vs `truncated`, validate with `validateTrainingEnv`. |
+| Train with DQN, PPO, or Q-Table | [`ignition-train`](https://github.com/IgnitionAI/ignition/blob/main/skills/ignition-train/SKILL.md) | Pick the algorithm, override defaults safely, run a bounded training loop. |
+| Separate training from inference | [`ignition-train-infer-split`](https://github.com/IgnitionAI/ignition/blob/main/skills/ignition-train-infer-split/SKILL.md) | Run greedy `infer()` / `inferStep()` safely and keep React Three Fiber renders off the training loop. |
+| Improve rewards safely | [`ignition-reward-shaping`](https://github.com/IgnitionAI/ignition/blob/main/skills/ignition-reward-shaping/SKILL.md) | Wrap `reward()` without changing physics or hiding true task success. |
+| Fix stuck or broken training | [`ignition-debug-training`](https://github.com/IgnitionAI/ignition/blob/main/skills/ignition-debug-training/SKILL.md) | Diagnose flat rewards, NaN values, unscaled observations, tensor leaks, or TF.js backend issues. |
+| Benchmark a trained agent | [`ignition-evaluate`](https://github.com/IgnitionAI/ignition/blob/main/skills/ignition-evaluate/SKILL.md) | Evaluate a frozen policy across held-out seeds against a random baseline and declared budget. |
+| Save and reload checkpoints | [`ignition-save-load`](https://github.com/IgnitionAI/ignition/blob/main/skills/ignition-save-load/SKILL.md) | Persist DQN, PPO, and Q-Table state with LocalStorage, IndexedDB, downloads, or Hugging Face Hub. |
+| Deploy to Unity, Node, or edge | [`ignition-export-onnx`](https://github.com/IgnitionAI/ignition/blob/main/skills/ignition-export-onnx/SKILL.md) | Export a TF.js policy to `.onnx` and serve it with `OnnxAgent`. |
+| Build & deploy JEPA world models | [`ignition-jepa`](https://github.com/IgnitionAI/ignition/blob/main/skills/ignition-jepa/SKILL.md) | Declare `WorldSpec`, train `JepaAgent`, quantize Float16/Int8 (0 KB TF.js), plan with `JepaMpcPlanner`, and export to ONNX. |
+
+Browse the full repository index in [`skills/README.md`](https://github.com/IgnitionAI/ignition/blob/main/skills/README.md).
+
+## Starter prompts you can copy
+
+- **Build an environment and train it:**
+  > Using `ignition-create-env` and `ignition-train`, create a `TrainingEnv` for my game loop, validate it with `validateTrainingEnv`, and run a bounded DQN baseline on 3 seeds without claiming convergence unless measured.
+- **Debug a flat reward:**
+  > Using `ignition-debug-training`, check why my CartPole/custom reward stays flat. Inspect observations, `lastError`, epsilon, and tensor count, then propose one hypothesis and verify it.
+- **Export for production:**
+  > Using `ignition-train-infer-split`, `ignition-save-load`, and `ignition-export-onnx`, stop training cleanly, save the DQN checkpoint, and generate the ONNX conversion script for Unity Sentis.
+
+---
+
+Previous: **[← Quickstart](/docs/quickstart)** · Next: **[Demo catalogue →](/docs/demos)**

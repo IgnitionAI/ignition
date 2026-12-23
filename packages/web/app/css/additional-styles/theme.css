@@ -131,3 +131,23 @@
         transform: translate3d(14px, 0, 0) scale(1.2);
     }
 }
+
+/* Respect user motion preferences */
+@media (prefers-reduced-motion: reduce) {
+    .pulse,
+    .animate-endless,
+    .animate-shine,
+    .animate-float,
+    .animate-infinite-scroll,
+    .animate-pulse {
+        animation: none !important;
+    }
+
+    html:not(.no-js) body [data-aos] {
+        opacity: 1 !important;
+        -webkit-transform: none !important;
+        transform: none !important;
+        transition-duration: 0.01ms !important;
+        transition-delay: 0ms !important;
+    }
+}

@@ -31,7 +31,30 @@ Start at **ignition-quickstart**. Copy any other skill folder you need.
 
 ## How to install a skill
 
-There is no Ignition CLI that registers skills.
+### 1. One command (any project, no clone)
+
+Use the standard Agent Skills CLI to install directly from GitHub into Claude Code, Codex, Cursor, Windsurf, Antigravity, GitHub Copilot, and other compatible agents:
+
+```bash
+npx skills add IgnitionAI/ignition
+```
+
+You can also browse the machine-readable index at [`https://ignitionai.dev/llms.txt`](https://ignitionai.dev/llms.txt).
+
+### 2. Built-in installer (from a cloned repo, zero dependencies)
+
+```bash
+pnpm run skills:list                                        # list all 10 skills
+pnpm run skills:install                                     # → .claude/skills/
+pnpm run skills:install -- --target agents                  # → .agents/skills/
+pnpm run skills:install -- --target cursor                  # → .cursor/skills/
+pnpm run skills:install -- --target all                     # → .claude, .agents, .cursor
+pnpm run skills:install -- --global                         # → ~/.claude/skills/
+pnpm run skills:install -- --only ignition-quickstart,ignition-train
+pnpm run skills:install -- --dry-run --target all           # preview only
+```
+
+### 3. Manual copy
 
 Copy a skill directory into the project's Agent Skills folder, keeping the folder name (this includes `examples/` and `references/`):
 
@@ -39,4 +62,4 @@ Copy a skill directory into the project's Agent Skills folder, keeping the folde
 cp -R skills/ignition-quickstart .claude/skills/ignition-quickstart
 ```
 
-The file the agent reads is `.claude/skills/ignition-quickstart/SKILL.md`. Repeat for any other `skills/ignition-*` directory you need. This matches how this repository already stores project skills under `.claude/skills/`.
+The file the agent reads is `.claude/skills/ignition-quickstart/SKILL.md`. Repeat for any other skill directory you need. This matches how this repository already stores project skills under `.claude/skills/`.

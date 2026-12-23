@@ -1,9 +1,11 @@
+import Link from 'next/link'
 import DEMOS from '../data/demos.json'
 import Particles from './particles'
 import Highlighter, { HighlighterItem } from './highlighter'
 import type { features02 as Features02Messages } from '@/messages/en/features-02'
+import type { Locale } from '@/lib/locales'
 
-export default function Features02({ t }: { t: typeof Features02Messages }) {
+export default function Features02({ t, locale }: { t: typeof Features02Messages; locale: Locale }) {
   return (
     <section className="relative">
 
@@ -68,11 +70,14 @@ export default function Features02({ t }: { t: typeof Features02Messages }) {
                           </div>
                         </div>
                         <div>
-                          <a className="btn-sm text-slate-300 hover:text-white transition duration-150 ease-in-out group [background:linear-gradient(var(--color-slate-900),var(--color-slate-900))_padding-box,conic-gradient(var(--color-slate-400),var(--color-slate-700)_25%,var(--color-slate-700)_75%,var(--color-slate-400)_100%)_border-box] relative before:absolute before:inset-0 before:bg-slate-800/30 before:rounded-full before:pointer-events-none" href="#0">
+                          <Link className="btn-sm text-slate-300 hover:text-white transition duration-150 ease-in-out group [background:linear-gradient(var(--color-slate-900),var(--color-slate-900))_padding-box,conic-gradient(var(--color-slate-400),var(--color-slate-700)_25%,var(--color-slate-700)_75%,var(--color-slate-400)_100%)_border-box] relative before:absolute before:inset-0 before:bg-slate-800/30 before:rounded-full before:pointer-events-none" href={`/${locale}/docs/tutorials/onnx-unity`}>
                             <span className="relative inline-flex items-center">
-                              {t.deploy.learnMore} <span className="tracking-normal text-indigo-500 group-hover:translate-x-0.5 transition-transform duration-150 ease-in-out ml-1">-&gt;</span>
+                              {t.deploy.learnMore}
+                              <svg className="w-3.5 h-3.5 shrink-0 text-indigo-400 group-hover:translate-x-0.5 transition-transform duration-150 ease-in-out ml-1.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M3 8h10M9 4l4 4-4 4" />
+                              </svg>
                             </span>
-                          </a>
+                          </Link>
                         </div>
                       </div>
                       {/* Deploy diagram */}

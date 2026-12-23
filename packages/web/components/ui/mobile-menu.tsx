@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 
+import LanguageSwitcher from './language-switcher'
 import type { nav as NavMessages } from '@/messages/en/nav'
 import type { Locale } from '@/lib/locales'
 
@@ -38,6 +39,7 @@ export default function MobileMenu({ t, locale }: { t: typeof NavMessages; local
       {/* Hamburger button */}
       <button
         ref={trigger}
+        type="button"
         className={`group inline-flex w-8 h-8 text-slate-300 hover:text-white text-center items-center justify-center transition`}
         aria-controls="mobile-nav"
         aria-expanded={mobileNavOpen}
@@ -73,27 +75,40 @@ export default function MobileMenu({ t, locale }: { t: typeof NavMessages; local
       <nav
         id="mobile-nav"
         ref={mobileNav}
-        className="absolute top-full z-20 left-0 w-full px-4 sm:px-6 overflow-hidden transition-all duration-300 ease-in-out"
+        aria-label={locale === 'fr' ? 'Navigation mobile' : 'Mobile navigation'}
+        aria-hidden={!mobileNavOpen}
+        className={`absolute top-full z-20 left-0 w-full px-4 sm:px-6 overflow-hidden transition-all duration-300 ease-in-out ${mobileNavOpen ? 'visible' : 'invisible pointer-events-none'}`}
         style={mobileNavOpen ? { maxHeight: mobileNav.current?.scrollHeight, opacity: 1 } : { maxHeight: 0, opacity: 0.8 }}
       >
-        <ul className="border border-transparent [background:linear-gradient(var(--color-slate-900),var(--color-slate-900))_padding-box,conic-gradient(var(--color-slate-400),var(--color-slate-700)_25%,var(--color-slate-700)_75%,var(--color-slate-400)_100%)_border-box] rounded-lg px-4 py-1.5">
+        <ul className="border border-transparent [background:linear-gradient(var(--color-slate-900),var(--color-slate-900))_padding-box,conic-gradient(var(--color-slate-400),var(--color-slate-700)_25%,var(--color-slate-700)_75%,var(--color-slate-400)_100%)_border-box] rounded-lg px-4 py-2">
           <li>
-            <Link className="flex font-medium text-sm text-slate-300 hover:text-white py-1.5" href="#quickstart">{t.quickstart}</Link>
+            <Link className="flex font-medium text-sm text-slate-300 hover:text-white py-2.5" href={`/${locale}#skills`} onClick={() => setMobileNavOpen(false)}>{t.skills}</Link>
           </li>
           <li>
-            <Link className="flex font-medium text-sm text-slate-300 hover:text-white py-1.5" href="#features">{t.features}</Link>
+            <Link className="flex font-medium text-sm text-slate-300 hover:text-white py-2.5" href={`/${locale}#quickstart`} onClick={() => setMobileNavOpen(false)}>{t.quickstart}</Link>
           </li>
           <li>
-            <Link className="flex font-medium text-sm text-slate-300 hover:text-white py-1.5" href="#demos">{t.demos}</Link>
+            <Link className="flex font-medium text-sm text-slate-300 hover:text-white py-2.5" href={`/${locale}#features`} onClick={() => setMobileNavOpen(false)}>{t.features}</Link>
           </li>
           <li>
-            <Link className="flex font-medium text-sm text-slate-300 hover:text-white py-1.5" href="/docs">{t.docs}</Link>
+            <Link className="flex font-medium text-sm text-slate-300 hover:text-white py-2.5" href={`/${locale}#demos`} onClick={() => setMobileNavOpen(false)}>{t.demos}</Link>
           </li>
           <li>
-            <Link className="flex font-medium text-sm text-slate-300 hover:text-white py-1.5" href={`/${locale}/blog`}>{t.blog}</Link>
+            <Link className="flex font-medium text-sm text-slate-300 hover:text-white py-2.5" href={`/${locale}/docs`} onClick={() => setMobileNavOpen(false)}>{t.docs}</Link>
           </li>
           <li>
-            <a className="flex font-medium text-sm text-slate-300 hover:text-white py-1.5" href="https://github.com/IgnitionAI/ignition" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <Link className="flex font-medium text-sm text-slate-300 hover:text-white py-2.5" href={`/${locale}/blog`} onClick={() => setMobileNavOpen(false)}>{t.blog}</Link>
+          </li>
+          <li>
+            <a className="flex font-medium text-sm text-slate-300 hover:text-white py-2.5" href="https://github.com/IgnitionAI/ignition" target="_blank" rel="noopener noreferrer" onClick={() => setMobileNavOpen(false)}>GitHub</a>
+          </li>
+          <li
+            className="mt-1.5 pt-2.5 pb-1 border-t border-slate-800"
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest('a')) setMobileNavOpen(false)
+            }}
+          >
+            <LanguageSwitcher locale={locale} />
           </li>
         </ul>
       </nav>
