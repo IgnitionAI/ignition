@@ -14,17 +14,17 @@ it('renders the registered route with the Dock tutorial; preserves existing arti
   expect(existsSync(new URL('../../web/blog/space-dock-physique-pd.fr.mdx', import.meta.url))).toBe(true);
   expect(existsSync(new URL('../src/space-dock-env.ts', import.meta.url))).toBe(true);
   expect(existsSync(new URL('../../web/public/images/blog/space-dock/preview-v2.png', import.meta.url))).toBe(true);
-  const html = renderToStaticMarkup(createElement(Demos, { t: messages }));
+  const html = renderToStaticMarkup(createElement(Demos, { t: messages, locale: 'en' }));
   expect(html).toContain('href="/demos/space-dock/"');
-  expect(html).toContain('href="/blog/space-dock-physique-pd"');
+  expect(html).toContain('href="/en/blog/space-dock-physique-pd"');
   const article = html.split('<article').find(part => part.includes('/demos/space-dock/'));
   expect(article).toBeDefined();
   const dockCard = article?.split('</article>')[0];
-  expect(dockCard).toContain('href="/blog/space-dock-physique-pd"');
+  expect(dockCard).toContain('href="/en/blog/space-dock-physique-pd"');
   expect(dockCard).toContain(messages.readTutorial);
   for (const entry of registry.filter(entry => entry.slug !== 'space-dock')) {
     expect(html).toContain(`href="/demos/${entry.slug}/"`);
     const existing = blogArticles.find(article => article.environment === entry.slug);
-    if (existing) expect(html).toContain(`href="/blog/${existing.slug}"`);
+    if (existing) expect(html).toContain(`href="/en/blog/${existing.slug}"`);
   }
 });

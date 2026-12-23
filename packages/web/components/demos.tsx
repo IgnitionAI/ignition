@@ -4,7 +4,7 @@ import { blogArticles } from '@/lib/blog'
 import type { demos as DemosMessages } from '@/messages/en/demos'
 import type { Locale } from '@/lib/locales'
 
-export default function Demos({ t, locale }: { t: typeof DemosMessages; locale: Locale }) {
+export default function Demos({ t, locale = 'en' }: { t: typeof DemosMessages; locale?: Locale }) {
   return (
     <section id="demos" className="relative">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
