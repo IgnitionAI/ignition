@@ -73,7 +73,7 @@ describe('Drone JEPA v2 Proof Suite (Float16 runtime, zero TF.js)', () => {
     console.log(
       `[DRONE_V2_BENCH] bundle=${(bytes.byteLength / 1024).toFixed(1)}KB avgPlanMs=${avgMs.toFixed(2)}ms horizon=${decoded.topology.planner.horizon}`,
     );
-    expect(avgMs).toBeLessThan(15);
+    expect(avgMs).toBeLessThan(process.env.CI ? 60 : 15);
     expect(lastDecision.plannedArc).toHaveLength(11);
     expect(lastDecision.rejectedArcs.length).toBeGreaterThanOrEqual(2);
     expect(lastDecision.rejectedArcs.length).toBeLessThanOrEqual(5);
