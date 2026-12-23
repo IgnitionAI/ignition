@@ -1,10 +1,15 @@
 export const hero = {
-  badge: 'v0.1 is out — star us on GitHub',
+  badge: 'v0.2 is out with Ignition JEPA — star us on GitHub',
   title: 'Train RL agents in your browser',
   subtitleBefore: 'IgnitionAI is the ML-Agents of the JavaScript creative ecosystem. Describe your game world, call ',
   trainCode: 'env.train()',
   subtitleAfter: ', and deploy anywhere via ONNX. No Python, no server, no GPU cluster.',
-  getStarted: 'Get Started',
+  getStarted: 'Explore AI Skills',
+  quickStart: 'Quick Start',
   starGithub: 'Star on GitHub',
   illustrationAlt: 'Hero Illustration',
+  copyCommand: 'Copy',
+  copiedCommand: 'Copied',
+  skillsHint: 'AI coding agents:',
+  skillsLink: 'npx skills add IgnitionAI/ignition',
 }

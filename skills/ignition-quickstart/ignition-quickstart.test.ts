@@ -37,7 +37,7 @@ describe('ignition-quickstart skill artifacts', () => {
     expect(body.split(/\r?\n/).length).toBeLessThanOrEqual(500);
   });
 
-  it('indexes exactly the nine published skills', () => {
+  it('indexes exactly the ten published skills', () => {
     const readme = readFileSync(join(repoRoot, 'skills/README.md'), 'utf8');
     const expected = [
       'skills/ignition-quickstart/',
@@ -49,9 +49,10 @@ describe('ignition-quickstart skill artifacts', () => {
       'skills/ignition-evaluate/',
       'skills/ignition-export-onnx/',
       'skills/ignition-save-load/',
+      'skills/ignition-jepa/',
     ];
     const listed = [...new Set(readme.match(/skills\/ignition-[a-z-]+\//g) ?? [])].sort();
     expect(listed).toEqual([...expected].sort());
-    expect(listed).toHaveLength(9);
+    expect(listed).toHaveLength(10);
   });
 });

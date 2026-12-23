@@ -12,6 +12,7 @@
   "dependencies": {
     "@ignitionai/backend-tfjs": "workspace:*",
     "@ignitionai/core": "workspace:*",
+    "@ignitionai/jepa": "workspace:*",
     "@react-three/drei": "^10.0.6",
     "@react-three/fiber": "^9.1.2",
     "@tensorflow/tfjs": "4.22.0",

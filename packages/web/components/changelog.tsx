@@ -1,12 +1,13 @@
 import Link from 'next/link'
 import { getLatestHighlights } from '@/lib/changelog'
 import type { changelog as ChangelogMessages } from '@/messages/en/changelog'
+import type { Locale } from '@/lib/locales'
 
-export default function Changelog({ t }: { t: (typeof ChangelogMessages)['section'] }) {
+export default function Changelog({ t, locale }: { t: (typeof ChangelogMessages)['section']; locale: Locale }) {
   const { release, highlights } = getLatestHighlights(5)
   if (!release) return null
 
-  const prettyDate = new Date(release.date).toLocaleDateString('en-US', {
+  const prettyDate = new Date(release.date).toLocaleDateString(locale === 'fr' ? 'fr-FR' : 'en-US', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -27,7 +28,7 @@ export default function Changelog({ t }: { t: (typeof ChangelogMessages)['sectio
             </h2>
             <p className="text-lg text-slate-400">
               {t.descriptionBefore}
-              <Link href="/changelog" className="text-indigo-400 hover:text-indigo-300 underline">
+              <Link href={`/${locale}/changelog`} className="text-indigo-400 hover:text-indigo-300 underline">
                 {t.fullChangelog}
               </Link>
               {t.descriptionAfter}
@@ -44,7 +45,7 @@ export default function Changelog({ t }: { t: (typeof ChangelogMessages)['sectio
                 {release.version}
               </span>
               <span className="text-slate-300 font-semibold">{release.title}</span>
-              <span className="text-slate-500 text-sm ml-auto">{prettyDate}</span>
+              <span className="text-slate-400 text-sm ml-auto">{prettyDate}</span>
             </div>
 
             <ul className="space-y-3">
@@ -52,7 +53,7 @@ export default function Changelog({ t }: { t: (typeof ChangelogMessages)['sectio
                 <li key={i} className="flex items-start gap-3">
                   <span className="flex-shrink-0 w-1.5 h-1.5 rounded-full bg-indigo-400 mt-2" />
                   <div>
-                    <span className="text-xs font-mono text-slate-500 uppercase tracking-wider mr-2">
+                    <span className="text-xs font-mono text-slate-400 uppercase tracking-wider mr-2">
                       {h.section}
                     </span>
                     <span className="text-slate-300">{h.bullet}</span>
@@ -63,7 +64,7 @@ export default function Changelog({ t }: { t: (typeof ChangelogMessages)['sectio
 
             <div className="mt-6 pt-6 border-t border-slate-800 text-center">
               <Link
-                href="/changelog"
+                href={`/${locale}/changelog`}
                 className="text-indigo-400 hover:text-indigo-300 text-sm font-medium"
               >
                 {t.seeFull}

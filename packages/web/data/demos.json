@@ -1,5 +1,28 @@
 [
   {
+    "slug": "drone-jepa",
+    "title": "Drone 3D — Ignition JEPA",
+    "description": "6-DoF 3D quadcopter controlled by a Float16 JEPA world model (0 KB TF.js). Teleport 3D targets, spawn storm hazards or an intruder drone, and tune safety live with zero retraining.",
+    "tech": "R3F · JEPA Float16",
+    "algos": "JEPA · TD-MPC · DeepSets",
+    "accent": "#34d399",
+    "pkg": "demo-drone-jepa",
+    "dir": "packages/demo-drone-jepa",
+    "featured": true
+  },
+  {
+    "slug": "autonomous-city",
+    "title": "Autonomous City (JEPA)",
+    "description": "Ride as a passenger in a 3D XPeng-style autonomous EV powered by a frozen Ignition JEPA world model (DeepSets, 26 KB Float16, zero TF.js runtime): downtown, 90 km/h ring road, school zone, live hazards, and Auto-Park.",
+    "tech": "R3F · JEPA",
+    "algos": "JEPA · DeepSets · MPC",
+    "accent": "#10b981",
+    "pkg": "demo-autonomous-city",
+    "dir": "packages/demo-autonomous-city",
+    "featured": true,
+    "platform": "Desktop & touch"
+  },
+  {
     "slug": "car-circuit",
     "title": "Circuit Racing",
     "description": "Train and save neural drivers, race their frozen checkpoints, or take the wheel. Two licensed 3D vehicles, three laps and shared arcade physics.",

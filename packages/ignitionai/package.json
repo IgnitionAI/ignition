@@ -1,15 +1,23 @@
 {
   "name": "ignitionai",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Train RL agents in the browser. The ML-Agents of JavaScript.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.js"
+    }
+  },
   "files": ["dist", "LICENSE"],
   "scripts": {
     "build": "tsc"
   },
   "dependencies": {
     "@ignitionai/core": "workspace:*",
+    "@ignitionai/jepa": "workspace:*",
     "@ignitionai/backend-tfjs": "workspace:*",
     "@ignitionai/backend-onnx": "workspace:*",
     "@ignitionai/storage": "workspace:*",
@@ -20,7 +28,8 @@
   },
   "keywords": [
     "reinforcement-learning", "rl", "machine-learning", "tensorflow", "tfjs",
-    "onnx", "dqn", "ppo", "browser", "threejs", "react-three-fiber", "game-ai"
+    "onnx", "dqn", "ppo", "jepa", "world-model", "mpc", "browser", "threejs",
+    "react-three-fiber", "game-ai"
   ],
   "license": "MIT",
   "repository": {

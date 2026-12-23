@@ -16,6 +16,15 @@ export type {
   Experience,
   StepResult,
   CheckpointableAgent,
+  ActionSpace,
+  ObservationSpace,
+  DiscreteSpace,
+  BoxSpace,
+  MultiDiscreteSpace,
+  ObservationGroupKind,
+  ObservationGroupSpec,
+  WorldStochasticity,
+  WorldSpec,
 } from '@ignitionai/core';
 
 // ─── Backend TF.js (training) ────────────────────────────────────────────────
@@ -40,6 +49,57 @@ export type {
   QTableConfig,
 } from '@ignitionai/backend-tfjs';
 
+// ─── Ignition JEPA (world model + latent MPC) ────────────────────────────────
+export {
+  generateJepaTopology,
+  validateJepaArchitecture,
+  estimateTopologyMetrics,
+  inferActionSpace,
+  getActionDim,
+  JepaTopologySpecSchema,
+  ActionSpaceSchema,
+  ObservationGroupSpecSchema,
+  JepaModelTFJS,
+  computeVicregLoss,
+  SequenceReplayBuffer,
+  JepaTrainer,
+  encodeActionToArray,
+  JepaAgent,
+  CompiledJepaRuntime,
+  JepaMpcPlanner,
+  encodeQuantizedJepaBundle,
+  decodeQuantizedJepaBundle,
+  serializeJepaBundle,
+  deserializeJepaBundle,
+} from '@ignitionai/jepa';
+
+export type {
+  JepaActivation,
+  JepaEncoderMode,
+  JepaEncoderSpec,
+  JepaPredictorSpec,
+  JepaHeadsSpec,
+  JepaRegularizationSpec,
+  JepaPlannerConfig,
+  JepaTopologySpec,
+  JepaTopologyOverrides,
+  DenseLayerWeights,
+  LayerNormWeights,
+  JepaWeightsPayload,
+  JepaBundle,
+  ValidationIssue,
+  TopologyMetrics,
+  ValidationReport,
+  ValidateJepaOptions,
+  SequenceSample,
+  JepaTrainerConfig,
+  JepaTrainMetrics,
+  OfflineCollectOptions,
+  JepaAgentConfig,
+  QuantizationDtype,
+  PlanResult,
+} from '@ignitionai/jepa';
+
 // ─── Backend ONNX (inference) ────────────────────────────────────────────────
 export {
   OnnxAgent,
@@ -50,6 +110,10 @@ export {
   createOnnxSession,
   runInference,
   inspectSession,
+  generateJepaOnnxBuildScript,
+  generateJepaOnnxPythonScript,
+  exportJepaForOnnx,
+  OnnxJepaAgent,
 } from '@ignitionai/backend-onnx';
 
 // Universal runtime (auto-detects Node vs Browser)
@@ -62,6 +126,12 @@ export {
 export type {
   OnnxAgentConfig,
   ExportResult,
+  JepaOnnxExportOptions,
+  JepaOnnxExportResult,
+  JepaOnnxSessionAdapter,
+  OnnxJepaAgentConfig,
+  OnnxJepaPlanResult,
+  OnnxJepaTensorNames,
 } from '@ignitionai/backend-onnx';
 
 // ─── Storage ─────────────────────────────────────────────────────────────────

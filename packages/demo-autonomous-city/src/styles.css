@@ -1,0 +1,791 @@
+:root {
+  --bg-obsidian: #050911;
+  --bg-panel: rgba(10, 16, 28, 0.88);
+  --bg-panel-solid: #0b1220;
+  --bg-card: rgba(15, 23, 42, 0.78);
+  --bg-card-hover: rgba(30, 41, 59, 0.9);
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --border-accent: rgba(34, 211, 238, 0.42);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --emerald: #10b981;
+  --emerald-bright: #34d399;
+  --cyan: #22d3ee;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --indigo: #818cf8;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-obsidian);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+/* -------------------------------------------------------------------------
+   Root Cockpit Layout
+   ------------------------------------------------------------------------- */
+.cockpit-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  background: radial-gradient(circle at 30% 10%, #0f172a 0%, #050911 72%);
+  position: relative;
+}
+
+/* -------------------------------------------------------------------------
+   Top Cockpit HUD Bar
+   ------------------------------------------------------------------------- */
+.cockpit-hud {
+  height: 62px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
+  background: var(--bg-panel);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border-subtle);
+  z-index: 20;
+}
+
+.hud-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 190px;
+}
+
+.hud-brand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--emerald);
+  box-shadow: 0 0 12px var(--emerald);
+}
+
+.hud-brand-dot.paused {
+  background: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
+}
+
+.hud-brand-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.hud-brand-sub {
+  font-size: 11px;
+  color: var(--cyan);
+  font-family: var(--font-mono);
+}
+
+/* Camera Switcher */
+.camera-switcher {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.camera-btn {
+  padding: 6px 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: all 0.16s ease;
+  white-space: nowrap;
+}
+
+.camera-btn:hover {
+  color: var(--text-primary);
+  background: rgba(148, 163, 184, 0.1);
+}
+
+.camera-btn.active {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.24), rgba(34, 211, 238, 0.24));
+  color: #ecfeff;
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.15);
+}
+
+/* Cluster Telemetry (Speed, Gear, Zone) */
+.hud-cluster {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.speed-cluster {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid var(--border-subtle);
+}
+
+.speed-value {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-primary);
+  min-width: 34px;
+  text-align: right;
+}
+
+.speed-unit {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.gear-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.gear-pill {
+  padding: 2px 6px;
+  border-radius: 5px;
+  color: var(--text-muted);
+}
+
+.gear-pill.active-D {
+  background: rgba(16, 185, 129, 0.22);
+  color: var(--emerald-bright);
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.25);
+}
+
+.gear-pill.active-R {
+  background: rgba(245, 158, 11, 0.24);
+  color: #fbbf24;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.25);
+}
+
+.gear-pill.active-P {
+  background: rgba(34, 211, 238, 0.22);
+  color: var(--cyan);
+}
+
+.zone-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border-subtle);
+  background: rgba(15, 23, 42, 0.85);
+}
+
+.zone-badge.downtown {
+  border-color: rgba(56, 189, 248, 0.4);
+  color: #bae6fd;
+}
+
+.zone-badge.ring_road {
+  border-color: rgba(129, 140, 248, 0.5);
+  color: #c7d2fe;
+}
+
+.zone-badge.residential_school {
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #fde68a;
+}
+
+.zone-badge.commercial_parking {
+  border-color: rgba(16, 185, 129, 0.5);
+  color: #a7f3d0;
+}
+
+.speed-limit-sign {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #f8fafc;
+  color: #0f172a;
+  border: 2.5px solid #ef4444;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-icon-btn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  transition: all 0.15s ease;
+}
+
+.hud-icon-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-accent);
+}
+
+.hud-icon-btn.active {
+  color: var(--cyan);
+  border-color: var(--border-accent);
+  background: rgba(34, 211, 238, 0.12);
+}
+
+/* -------------------------------------------------------------------------
+   Main Viewport Split (3D Scene + Center Infotainment Screen)
+   ------------------------------------------------------------------------- */
+.cockpit-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+}
+
+.scene-viewport {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  background: #050911;
+}
+
+/* Floating Alert Banner on Top of 3D Viewport */
+.hazard-banner {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(127, 29, 29, 0.88);
+  border: 1px solid rgba(248, 113, 113, 0.65);
+  backdrop-filter: blur(12px);
+  color: #fef2f2;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 8px 28px rgba(239, 68, 68, 0.35);
+  animation: pulseAlert 1.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.hazard-banner.amber {
+  background: rgba(120, 53, 15, 0.9);
+  border-color: rgba(251, 191, 36, 0.65);
+  color: #fffbeb;
+  box-shadow: 0 8px 28px rgba(245, 158, 11, 0.3);
+}
+
+.hazard-banner.emerald {
+  background: rgba(6, 78, 59, 0.9);
+  border-color: rgba(52, 211, 153, 0.65);
+  color: #ecfdf5;
+  box-shadow: 0 8px 28px rgba(16, 185, 129, 0.3);
+  animation: none;
+}
+
+@keyframes pulseAlert {
+  0%, 100% {
+    box-shadow: 0 6px 24px rgba(239, 68, 68, 0.3);
+  }
+  50% {
+    box-shadow: 0 6px 34px rgba(239, 68, 68, 0.62);
+  }
+}
+
+/* Bottom-left Mini Perception Legend Overlay inside 3D Viewport */
+.scene-overlay-pill {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 13px;
+  border-radius: 10px;
+  background: rgba(10, 16, 28, 0.82);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(10px);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+
+/* -------------------------------------------------------------------------
+   Center Infotainment Screen (Google Maps / XPeng APA Drawer)
+   ------------------------------------------------------------------------- */
+.center-screen {
+  width: 400px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel-solid);
+  border-left: 1px solid var(--border-subtle);
+  overflow-y: auto;
+  z-index: 14;
+}
+
+.center-screen-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.center-screen-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.jepa-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  color: var(--emerald-bright);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.map-container {
+  padding: 10px 12px 6px;
+}
+
+.map-svg-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: #070d19;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.65);
+}
+
+.map-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+}
+
+.map-hint {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.map-dest-label {
+  color: var(--cyan);
+  font-weight: 600;
+}
+
+/* Section blocks inside Center Screen */
+.screen-section {
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.poi-chips {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.poi-chip {
+  text-align: left;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  transition: all 0.14s ease;
+}
+
+.poi-chip:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-accent);
+}
+
+.poi-chip.active {
+  background: rgba(34, 211, 238, 0.14);
+  border-color: rgba(34, 211, 238, 0.55);
+}
+
+.poi-chip-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.poi-chip-meta {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Auto-Park XPeng APA Drawer */
+.autopark-box {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.09), rgba(15, 23, 42, 0.72));
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 10px;
+  padding: 9px;
+}
+
+.autopark-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.autopark-btn {
+  padding: 6px 11px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #10b981, #06b6d4);
+  color: #04131c;
+  transition: filter 0.15s ease;
+}
+
+.autopark-btn:hover {
+  filter: brightness(1.12);
+}
+
+.bay-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.bay-btn {
+  padding: 6px 4px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: var(--emerald-bright);
+  transition: all 0.14s ease;
+}
+
+.bay-btn:hover {
+  background: rgba(16, 185, 129, 0.28);
+}
+
+.bay-btn.active {
+  background: var(--emerald);
+  color: #031510;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.45);
+}
+
+/* Driving Profile Toggle */
+.profile-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.profile-btn {
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  transition: all 0.14s ease;
+}
+
+.profile-btn.active-comfort {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(16, 185, 129, 0.55);
+  color: var(--emerald-bright);
+}
+
+.profile-btn.active-dynamic {
+  background: rgba(129, 140, 248, 0.2);
+  border-color: rgba(129, 140, 248, 0.58);
+  color: #c7d2fe;
+}
+
+/* Imprévus Buttons */
+.event-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.event-btn {
+  padding: 7px 9px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: rgba(127, 29, 29, 0.22);
+  border: 1px solid rgba(248, 113, 113, 0.34);
+  color: #fecaca;
+  text-align: left;
+  transition: all 0.14s ease;
+}
+
+.event-btn:hover {
+  background: rgba(239, 68, 68, 0.28);
+  border-color: rgba(248, 113, 113, 0.65);
+}
+
+/* Telemetry Grid */
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.telemetry-cell {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+.telemetry-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.telemetry-value {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-top: 2px;
+}
+
+.telemetry-value.emerald {
+  color: var(--emerald-bright);
+}
+
+.telemetry-value.cyan {
+  color: var(--cyan);
+}
+
+/* -------------------------------------------------------------------------
+   JEPA Boot / Training Overlay
+   ------------------------------------------------------------------------- */
+.boot-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 7, 15, 0.86);
+  backdrop-filter: blur(18px);
+}
+
+.boot-card {
+  width: min(470px, 92vw);
+  padding: 26px 28px;
+  border-radius: 18px;
+  background: linear-gradient(165deg, rgba(15, 23, 42, 0.96), rgba(7, 11, 20, 0.98));
+  border: 1px solid rgba(34, 211, 238, 0.32);
+  box-shadow: 0 24px 72px rgba(0, 0, 0, 0.72), 0 0 40px rgba(34, 211, 238, 0.12);
+}
+
+.boot-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  margin-bottom: 6px;
+}
+
+.boot-title {
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.boot-desc {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  margin-bottom: 18px;
+}
+
+.boot-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.9);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.boot-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, #22d3ee);
+  transition: width 0.16s ease;
+}
+
+.boot-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+.boot-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.boot-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.boot-badge.pass {
+  border-color: rgba(16, 185, 129, 0.5);
+  color: var(--emerald-bright);
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.boot-start-btn {
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #10b981, #06b6d4);
+  color: #04131c;
+  transition: filter 0.15s ease;
+}
+
+.boot-start-btn:hover {
+  filter: brightness(1.1);
+}
+
+@media (max-width: 960px) {
+  .cockpit-main {
+    flex-direction: column;
+  }
+  .center-screen {
+    width: 100%;
+    height: 44vh;
+    border-left: none;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .hud-brand-sub {
+    display: none;
+  }
+}

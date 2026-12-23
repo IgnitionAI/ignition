@@ -1,6 +1,6 @@
 {
   "name": "@ignitionai/backend-onnx",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "ONNX inference backend for IgnitionAI — cross-platform, production-ready RL inference",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -24,9 +24,15 @@
   ],
   "author": "salim4n (@IgnitionAI)",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/IgnitionAI/ignition"
+  },
+  "homepage": "https://github.com/IgnitionAI/ignition#readme",
   "dependencies": {
     "@huggingface/hub": "^1.1.2",
     "@ignitionai/core": "workspace:*",
+    "@ignitionai/jepa": "workspace:*",
     "onnxruntime-common": "^1.17.0",
     "onnxruntime-node": "^1.17.0",
     "zod": "^3.22.0"

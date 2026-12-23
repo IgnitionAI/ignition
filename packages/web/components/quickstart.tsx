@@ -1,3 +1,4 @@
+import CopyButton from './ui/copy-button'
 import type { quickstart as QuickstartMessages } from '@/messages/en/quickstart'
 
 export default function QuickStart({ t }: { t: typeof QuickstartMessages }) {
@@ -33,18 +34,21 @@ env.train('dqn');      // Zero config. It just works.
           <div className="max-w-3xl mx-auto" data-aos="fade-up">
             <div className="relative bg-slate-900/60 border border-slate-800 rounded-xl overflow-hidden">
               {/* Window controls */}
-              <div className="flex items-center gap-1.5 px-4 py-3 border-b border-slate-800 bg-slate-900/80">
-                <div className="w-3 h-3 rounded-full bg-red-500/60" />
-                <div className="w-3 h-3 rounded-full bg-yellow-500/60" />
-                <div className="w-3 h-3 rounded-full bg-green-500/60" />
-                <span className="ml-3 text-xs text-slate-500 font-mono">cartpole.ts</span>
+              <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-slate-800 bg-slate-900/80">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <div className="w-3 h-3 rounded-full bg-red-500/60 shrink-0" aria-hidden="true" />
+                  <div className="w-3 h-3 rounded-full bg-yellow-500/60 shrink-0" aria-hidden="true" />
+                  <div className="w-3 h-3 rounded-full bg-green-500/60 shrink-0" aria-hidden="true" />
+                  <span className="ml-2.5 text-xs text-slate-400 font-mono truncate">cartpole.ts</span>
+                </div>
+                <CopyButton text={code} label={t.copy} copiedLabel={t.copied} />
               </div>
               {/* Code */}
-              <pre className="p-6 text-sm font-mono text-slate-300 overflow-x-auto leading-relaxed">
+              <pre className="p-5 sm:p-6 text-xs sm:text-sm font-mono text-slate-200 overflow-x-auto leading-relaxed">
                 <code>{code}</code>
               </pre>
             </div>
-            <p className="text-center text-sm text-slate-500 mt-4">
+            <p className="text-center text-sm text-slate-400 mt-4">
               {t.caption}
             </p>
           </div>

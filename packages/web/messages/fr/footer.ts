@@ -13,6 +13,8 @@ export const footer = {
     roadmap: 'Roadmap',
     license: 'Licence (MIT)',
     quickstart: 'Démarrage',
+    agentSkills: 'Skills Agents IA',
+    llmsTxt: 'llms.txt',
     apiReference: 'Référence API',
     algorithms: 'Algorithmes',
     onnxExport: 'Export ONNX',

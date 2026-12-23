@@ -44,10 +44,12 @@ const staging = mkdtempSync(join(repoRoot, '.scratch/demos-stage-'))
 console.log('\n=== Building library packages (topo order) ===')
 run(
   'pnpm --filter @ignitionai/core ' +
+  '--filter @ignitionai/jepa ' +
   '--filter @ignitionai/backend-tfjs ' +
   '--filter @ignitionai/backend-onnx ' +
   '--filter @ignitionai/storage ' +
   '--filter @ignitionai/environments ' +
+  '--filter ignitionai ' +
   'build',
 )
 

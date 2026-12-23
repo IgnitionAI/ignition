@@ -1,0 +1,159 @@
+---
+title: Ignition JEPA — Modèle du monde latent & MPC
+description: Découvre comment Ignition JEPA combine un modèle du monde latent structuré, la régularisation anti-effondrement VICReg et la planification TD-MPC avec un runtime Float16/Int8 zéro dépendance et un export ONNX.
+---
+
+# Ignition JEPA — Modèle du monde latent & MPC
+
+**Ignition JEPA** (Joint-Embedding Predictive Architecture) est une pile de contrôle basée sur un modèle du monde pour les environnements 3D temps réel et le déploiement edge. Plutôt que de mémoriser une unique fonction de récompense figée dans une politique réactive, Ignition JEPA apprend un **modèle du monde latent** compact — comment ton monde évolue en réponse à tes actions — et planifie en ligne par **Model Predictive Control (CEM / TD-MPC)**.
+
+Parce que la planification s'effectue à l'inférence sur des rollouts latents imaginés, tu peux **changer d'objectif ou durcir les contraintes de sécurité à la volée sans ré-entraîner** le moindre poids.
+
+## Quand choisir JEPA vs DQN / PPO
+
+Choisis l'algorithme adapté à ton problème plutôt que de supposer qu'un seul gagne partout :
+
+| Scénario | Recommandé | Pourquoi |
+|---|---|---|
+| **Conduite autonome & objectifs dynamiques** (re-routage vers de nouveaux waypoints, changement d'état cible à l'exécution) | **Ignition JEPA** | Change `goalObs` ou `hazardWeight` dans le planificateur à l'inférence — zéro ré-entraînement. |
+| **Contraintes de sécurité sans ré-entraînement** (durcir la pénalité de collision ou de sortie de route à la demande) | **Ignition JEPA** | Une tête `hazard_prob` explicite (stop-gradient) permet d'ajuster la prudence dynamiquement. |
+| **Inférence navigateur / edge ultra-compacte** (sans runtime TF.js en production) | **Ignition JEPA** | Runtime pur `Float32Array` (`@ignitionai/jepa/runtime`) avec bundles binaires `25.2 KB` Int8 / `45.2 KB` Float16. |
+| **Course déterministe sur circuit fermé** (piste fixe, récompense fixe, meilleur chrono possible) | **DQN / Double-DQN** | Un seul passage avant (`~0.8 ms`), contrôle réflexe plus incisif, tours 2,5 à 3× plus rapides sur circuit fixe. |
+| **Espaces d'action continus à objectif fixe** (robotique, propulseurs continus) | **PPO** | Policy gradient continu natif avec GAE ; le MPC de JEPA v1 cible actuellement les actions discrètes / multidiscretes. |
+
+## Architecture
+
+Ignition JEPA sépare l'**apprentissage de représentation** de la **planification par énergie** :
+
+- **Encodeur de contexte (`E_θ`)** — sélectionné automatiquement depuis le `WorldSpec` de l'environnement : un MLP standard pour les observations plates, ou un encodeur **Structured DeepSets** invariant aux permutations dès que des groupes `entity_set` (ex. véhicules ou obstacles voisins) sont déclarés.
+- **Encodeur cible EMA (`E_θ̄`)** — copie par moyenne mobile exponentielle fournissant des cibles latentes stables.
+- **Prédicteur résiduel conditionné par l'action (`P_φ(z_t, a_t) → ẑ_{t+1}`)** — déroule l'état latent dans le temps, régularisé par les termes de variance/covariance **VICReg** contre l'effondrement de représentation.
+- **Têtes d'énergie & TD-MPC (stop-gradient)** — `cost(z)`, `hazard_prob(z)`, valeur terminale `V(z)` (avec cible EMA) et prior de politique `π(z)` pondéré par avantage, entraînés sans corrompre la représentation du modèle du monde.
+- **Planificateur latent CEM / TD-MPC** — initialise les séquences candidates depuis `π(z)`, les déroule dans `P_φ`, évalue coût + risque + valeur terminale `-V(z_H)`, et raffine les élites en temps réel.
+
+![Architecture Ignition JEPA](/images/ignition-jepa-architecture.svg)
+
+## Démarrage rapide
+
+Déclare un `WorldSpec` sur ton environnement, génère et valide automatiquement la topologie, entraîne en offline ou en ligne avec `JepaAgent`, puis déploie via le point d'entrée zéro dépendance `@ignitionai/jepa/runtime` :
+
+```ts
+import type { TrainingEnv, WorldSpec } from 'ignitionai';
+import {
+  generateJepaTopology,
+  validateJepaArchitecture,
+  JepaAgent,
+} from 'ignitionai';
+import {
+  encodeQuantizedJepaBundle,
+  decodeQuantizedJepaBundle,
+  JepaMpcPlanner,
+} from '@ignitionai/jepa/runtime';
+
+// 1. Décris ton monde pour dimensionner automatiquement encodeur, latent et planificateur
+const worldSpec: WorldSpec = {
+  dt: 0.05,
+  actionRepeat: 4,
+  inferenceBudgetMs: 4,
+  actionSpace: { type: 'discrete', n: 9 },
+  observations: [
+    { name: 'ego', kind: 'vector', dim: 8 },
+    { name: 'traffic', kind: 'entity_set', maxEntities: 3, entityDim: 4 },
+  ],
+};
+
+// En supposant que `env: TrainingEnv` expose `worldSpec` avec `observe`, `step`, `reset`
+const topology = generateJepaTopology(env);
+
+// 2. Validation dry-run : dimensions, budget FLOPs, gradients finis et zéro fuite de tenseur
+const report = validateJepaArchitecture(topology, { env });
+if (!report.valid) {
+  throw new Error(report.errors.map((e) => e.message).join('; '));
+}
+
+// 3. Pré-entraînement offline + synchronisation du planificateur MPC compilé
+const agent = new JepaAgent(topology, { seed: 42 });
+agent.pretrainOffline(env, { episodes: 20, maxStepsPerEpisode: 240 }, 1000);
+
+// 4. Quantification Int8 (ou Float16) pour un déploiement navigateur/edge sans dépendance
+const bundle = agent.trainer.exportBundle();
+const int8Bytes = encodeQuantizedJepaBundle(bundle, 'int8');
+
+// --- Boucle de jeu / Production (zéro import @tensorflow/tfjs ou zod) ---
+const runtimeBundle = decodeQuantizedJepaBundle(int8Bytes);
+const planner = new JepaMpcPlanner(runtimeBundle, {
+  horizon: 6,
+  hazardWeight: 12, // durcit la sécurité à l'exécution sans ré-entraîner
+});
+
+const { action, bestEnergy, latencyMs } = planner.plan(env.observe());
+```
+
+## Quantification binaire Float16 / Int8
+
+`@ignitionai/jepa/runtime` est strictement isolé de `@tensorflow/tfjs` et de `zod`. Il exécute les opérations Dense, LayerNorm et DeepSets directement en `Float32Array` à partir d'un format binaire `"JEPA"` v1 compact :
+
+| Format | Bundle TD-MPC Structuré 20D | Compression vs JSON | Dépendances runtime | Notes |
+|---|---:|---:|---|---|
+| **JSON brut** | `432.5 KB` | `1.0×` | Zéro (pur `Float32Array`) | Poids + topologie lisibles |
+| **Binaire Float16** | `45.2 KB` | **`9.6×` plus léger** | Zéro (pur `Float32Array`) | Parité latente quasi sans perte (`< 1e-3` d'écart max) |
+| **Binaire Int8** | `25.2 KB` | **`17.2×` plus léger** | Zéro (pur `Float32Array`) | Quantification symétrique par tenseur ; plus léger qu'un checkpoint DQN JSON (`40.6 KB` + TF.js requis) |
+
+Utilise `CompiledJepaRuntime.fromBinary(bytes)` pour les appels directs encodeur/prédicteur/têtes, ou `decodeQuantizedJepaBundle(bytes)` pour instancier `JepaMpcPlanner`.
+
+## Export ONNX (Unity Sentis, Unreal NNE, C++)
+
+Pour les moteurs de jeu natifs et les piles robotiques C++ / Python / Rust, `@ignitionai/backend-onnx` (également ré-exporté depuis `ignitionai`) exporte tout `JepaBundle` en trois graphes ONNX validés — `encoder.onnx`, `predictor.onnx` et `heads.onnx` — via un script purement `onnx` + `numpy` (sans TensorFlow ni PyTorch) :
+
+```ts
+import { exportJepaForOnnx, OnnxJepaAgent } from 'ignitionai';
+
+// 1. Écrit jepa_bundle.json + build_jepa_onnx.py (opset >= 11, défaut 17)
+const exported = await exportJepaForOnnx(bundle, './artifacts/jepa-onnx', {
+  opset: 17,
+});
+// Exécute `python3 ./artifacts/jepa-onnx/build_jepa_onnx.py --bundle ... --output-dir ...`
+// Génère encoder.onnx, predictor.onnx et heads.onnx validés par onnx.checker
+
+// 2. Planification MPC latente sur de vraies sessions ONNX Runtime (Node ou Navigateur)
+const onnxAgent = new OnnxJepaAgent({
+  encoderModel: exported.onnxPaths.encoder,
+  predictorModel: exported.onnxPaths.predictor,
+  headsModel: exported.onnxPaths.heads,
+  topology: bundle.topology,
+});
+
+const decision = await onnxAgent.plan(env.observe());
+```
+
+Comme `encoder.onnx`, `predictor.onnx` et `heads.onnx` n'utilisent que des opérateurs ONNX standards (`MatMul`, `Add`, `LayerNormalization`, `ReduceMean`, `Sigmoid`), ils s'intègrent directement dans **Unity Sentis**, **Unreal Engine NNE** et **ONNX Runtime C++**.
+
+## Benchmarks transparents : JEPA+ (TD-MPC) vs DQN-11 & Double-DQN-11
+
+Nous avons comparé **JEPA+ (TD-MPC)** face à nos baselines entraînées **DQN (`dqn-11`)** et **Double-DQN (`double-dqn-11`)** sur la suite de course 3 tours de `demo-car-circuit` sur 5 seeds (`211, 307, 419, 509, 601`), à la fois sur le circuit d'entraînement (**Alpine Park**) et sur un circuit de test totalement inédit (**Harbour**, zéro exposition à l'entraînement) :
+
+| Politique | Circuit | Mode | Terminés | Tours moy. | Chrono moy. | Sauvetages moy. | Décision moy. (ms) |
+|---|---|---|---:|---:|---:|---:|---:|
+| **JEPA+ (TD-MPC)** | Alpine Park (train) | Solo | **5 / 5** | 3.00 | 85.33 s | 0.40 | 7.82 ms |
+| **JEPA+ (TD-MPC)** | Alpine Park (train) | Trafic 4 voitures | 0 / 5 | 1.00 | DNF | 14.40 | 7.54 ms |
+| **JEPA+ (TD-MPC)** | Harbour (inédit) | Solo | **5 / 5** | 3.00 | 120.27 s | 0.80 | 7.70 ms |
+| **JEPA+ (TD-MPC)** | Harbour (inédit) | Trafic 4 voitures | 0 / 5 | 0.80 | DNF | 20.20 | 6.58 ms |
+| **DQN (`dqn-11`)** | Alpine Park (train) | Solo | **5 / 5** | 3.00 | **32.28 s** | **0.00** | 1.10 ms |
+| **DQN (`dqn-11`)** | Alpine Park (train) | Trafic 4 voitures | **5 / 5** | 3.00 | 188.97 s | 0.60 | 0.85 ms |
+| **DQN (`dqn-11`)** | Harbour (inédit) | Solo | **5 / 5** | 3.00 | 44.34 s | 0.20 | 0.80 ms |
+| **DQN (`dqn-11`)** | Harbour (inédit) | Trafic 4 voitures | **5 / 5** | 3.00 | **157.33 s** | **0.20** | 0.83 ms |
+| **Double-DQN (`double-dqn-11`)** | Alpine Park (train) | Solo | **5 / 5** | 3.00 | 34.32 s | **0.00** | **0.78 ms** |
+| **Double-DQN (`double-dqn-11`)** | Alpine Park (train) | Trafic 4 voitures | **5 / 5** | 3.00 | **139.14 s** | 1.00 | 0.86 ms |
+| **Double-DQN (`double-dqn-11`)** | Harbour (inédit) | Solo | **5 / 5** | 3.00 | **41.09 s** | **0.00** | **0.78 ms** |
+| **Double-DQN (`double-dqn-11`)** | Harbour (inédit) | Trafic 4 voitures | **5 / 5** | 3.00 | 165.81 s | 3.20 | 0.84 ms |
+
+### Enseignements clés
+
+- **Où JEPA+ excelle** : `5 / 5` courses de 3 tours terminées en zero-shot sur le circuit totalement inédit **Harbour** en solo, runtime Int8 `25.2 KB` zéro dépendance, encodage d'entités structuré invariant aux permutations, et changement dynamique d'objectifs ou de contraintes de sécurité sans ré-entraînement.
+- **Où DQN / Double-DQN gagnent** : sur une course sur circuit fermé à récompense fixe, DQN et Double-DQN sont **2,5 à 3× plus rapides** en solo (`32–44 s` vs `85–120 s`), gèrent nettement mieux les contacts chaotiques en trafic 4 voitures (`10 / 10` courses terminées contre `0 / 10` pour JEPA+ v1), et décident en `~0.8 ms` contre `~7.5 ms` pour la planification CEM en ligne.
+
+Choisis **DQN / Double-DQN** quand le circuit et la récompense sont fixes et que tu veux une vitesse réflexe maximale. Choisis **Ignition JEPA** quand tu as besoin d'un modèle du monde réutilisable, d'objectifs dynamiques, de contraintes de sécurité réglables à l'inférence ou d'une empreinte minimale sans dépendance / ONNX.
+
+---
+
+Précédent : **[← Q-Table](/docs/algorithms/q-table)** · Haut : **[Algorithmes →](/docs/algorithms)**

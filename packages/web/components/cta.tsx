@@ -1,6 +1,8 @@
+import Link from 'next/link'
 import type { cta as CtaMessages } from '@/messages/en/cta'
+import type { Locale } from '@/lib/locales'
 
-export default function Cta({ t }: { t: typeof CtaMessages }) {
+export default function Cta({ t, locale }: { t: typeof CtaMessages; locale: Locale }) {
   return (
     <section>
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -36,12 +38,15 @@ export default function Cta({ t }: { t: typeof CtaMessages }) {
               {t.descriptionBefore}<code className="text-indigo-400 font-mono">{t.trainCode}</code>{t.descriptionAfter}
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <a className="btn text-slate-900 bg-linear-to-r from-white/80 via-white to-white/80 hover:bg-white transition duration-150 ease-in-out group" href="https://github.com/IgnitionAI/ignition">
-                {t.starGithub} <span className="tracking-normal text-indigo-500 group-hover:translate-x-0.5 transition-transform duration-150 ease-in-out ml-1">-&gt;</span>
+              <a className="btn inline-flex items-center justify-center text-slate-900 bg-linear-to-r from-white/80 via-white to-white/80 hover:bg-white transition duration-150 ease-in-out group" href="https://github.com/IgnitionAI/ignition">
+                {t.starGithub}
+                <svg className="w-3.5 h-3.5 shrink-0 text-indigo-500 group-hover:translate-x-0.5 transition-transform duration-150 ease-in-out ml-1.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M3 8h10M9 4l4 4-4 4" />
+                </svg>
               </a>
-              <a className="btn text-slate-200 hover:text-white bg-slate-900/40 hover:bg-slate-900/60 border border-slate-800 transition duration-150 ease-in-out" href="/docs">
+              <Link className="btn text-slate-200 hover:text-white bg-slate-900/40 hover:bg-slate-900/60 border border-slate-800 transition duration-150 ease-in-out" href={`/${locale}/docs`}>
                 {t.readDocs}
-              </a>
+              </Link>
             </div>
           </div>
         </div>

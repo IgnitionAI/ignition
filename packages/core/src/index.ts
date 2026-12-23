@@ -17,6 +17,10 @@ export type {
   DiscreteSpace,
   BoxSpace,
   MultiDiscreteSpace,
+  ObservationGroupKind,
+  ObservationGroupSpec,
+  WorldStochasticity,
+  WorldSpec,
 } from './types.js';
 export { EPISODE_FLAG_NAMES } from './types.js';
 

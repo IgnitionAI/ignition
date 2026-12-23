@@ -551,3 +551,26 @@
 
 .recovery-button { position:absolute; z-index:4; bottom:24px; left:24px; padding:10px 14px; border:1px solid #ffffff50; border-radius:4px; color:#fff; background:#182322e8; cursor:pointer; }
 .recovery-button:disabled { opacity:.5; cursor:default; }
+
+.training-mode-tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:20px; }
+.training-mode-tabs button { background:var(--race-panel); color:var(--race-muted); border:1px solid var(--race-line); padding:10px 8px; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+.training-mode-tabs button.active { border-color:var(--race-accent); color:var(--race-accent); background:#1f2a2d; }
+.training-mode-tabs button:disabled { opacity:.5; cursor:not-allowed; }
+
+.jepa-metrics-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0 4px; padding:0; }
+.jepa-metrics-grid div { background:#141d21; border:1px solid var(--race-line); padding:8px 10px; }
+.jepa-metrics-grid dt { font-size:9px; letter-spacing:1.2px; text-transform:uppercase; color:var(--race-muted); margin-bottom:4px; }
+.jepa-metrics-grid dd { margin:0; font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; color:var(--race-text); overflow-wrap:anywhere; }
+.jepa-metrics-grid dd.jepa-pass { color:#7ef29d; }
+.jepa-metrics-grid dd.jepa-fail { color:#ffb3a2; }
+
+.jepa-telemetry-hud { position:absolute; left:28px; top:112px; background:#172127eb; border-left:3px solid var(--race-accent); padding:12px 16px; min-width:210px; z-index:3; font-size:11px; font-variant-numeric:tabular-nums; }
+.jepa-hud-title { font-size:9px; font-weight:800; letter-spacing:1.6px; color:var(--race-accent); margin-bottom:8px; }
+.jepa-hud-row { display:flex; justify-content:space-between; gap:16px; margin:4px 0; color:var(--race-muted); }
+.jepa-hud-row strong { color:var(--race-text); font-weight:700; }
+@media (max-width: 600px) { .jepa-telemetry-hud { left:16px; top:92px; padding:8px 12px; min-width:170px; } }
+
+.autonomous-viewport { display:flex; align-items:center; justify-content:center; background:#0e1518; }
+.autonomous-canvas-wrap { position:relative; width:min(78vh, 92%); aspect-ratio:1 / 1; max-width:640px; }
+.autonomous-canvas { width:100%; height:100%; display:block; border:1px solid var(--race-line); border-radius:6px; cursor:crosshair; box-shadow:0 16px 48px rgba(0, 0, 0, 0.45); }
+.autonomous-row-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }

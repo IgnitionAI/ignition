@@ -1,6 +1,6 @@
 {
   "name": "@ignitionai/backend-tfjs",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "TensorFlow.js backend for IgnitionAI - browser-based reinforcement learning framework",
   "type": "module",
   "main": "dist/index.js",
@@ -30,9 +30,9 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/IgnitionAI/ignition-monorepo-starter"
+    "url": "https://github.com/IgnitionAI/ignition"
   },
-  "homepage": "https://github.com/IgnitionAI/ignition-monorepo-starter#readme",
+  "homepage": "https://github.com/IgnitionAI/ignition#readme",
   "dependencies": {
     "@ignitionai/core": "workspace:*",
     "@ignitionai/storage": "workspace:*",

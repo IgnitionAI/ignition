@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import Logo from './logo'
 import type { footer as FooterMessages } from '@/messages/en/footer'
 import type { Locale } from '@/lib/locales'
@@ -20,7 +21,7 @@ export default function Footer({ t, locale }: { t: typeof FooterMessages; locale
                 <div className="text-sm text-slate-300 max-w-xs">
                   {t.tagline}
                 </div>
-                <div className="text-sm text-slate-500 mt-3">
+                <div className="text-sm text-slate-400 mt-3">
                   © {new Date().getFullYear()} — {t.copyright}{' '}
                   <a
                     href="https://www.ignitionai.fr"
@@ -66,7 +67,7 @@ export default function Footer({ t, locale }: { t: typeof FooterMessages; locale
                 <a className="text-slate-400 hover:text-slate-200 transition duration-150 ease-in-out" href="https://www.npmjs.com/package/@ignitionai/backend-tfjs" target="_blank" rel="noopener noreferrer">@ignitionai/backend-tfjs</a>
               </li>
               <li>
-                <a className="text-slate-400 hover:text-slate-200 transition duration-150 ease-in-out" href={`/${locale}/changelog`}>{t.links.changelog}</a>
+                <Link className="text-slate-400 hover:text-slate-200 transition duration-150 ease-in-out" href={`/${locale}/changelog`}>{t.links.changelog}</Link>
               </li>
               <li>
                 <a className="text-slate-400 hover:text-slate-200 transition duration-150 ease-in-out" href="https://github.com/IgnitionAI/ignition/blob/main/roadmap.md" target="_blank" rel="noopener noreferrer">{t.links.roadmap}</a>
@@ -82,16 +83,22 @@ export default function Footer({ t, locale }: { t: typeof FooterMessages; locale
             <h6 className="text-sm text-slate-50 font-semibold mb-2">{t.sections.docs}</h6>
             <ul className="text-sm space-y-2">
               <li>
-                <a className="text-slate-400 hover:text-slate-200 transition duration-150 ease-in-out" href="#quickstart">{t.links.quickstart}</a>
+                <Link className="text-slate-400 hover:text-slate-200 transition duration-150 ease-in-out" href={`/${locale}#quickstart`}>{t.links.quickstart}</Link>
               </li>
               <li>
-                <a className="text-slate-400 hover:text-slate-200 transition duration-150 ease-in-out" href="https://github.com/IgnitionAI/ignition#readme" target="_blank" rel="noopener noreferrer">{t.links.apiReference}</a>
+                <Link className="text-slate-400 hover:text-slate-200 transition duration-150 ease-in-out" href={`/${locale}/docs/skills`}>{t.links.agentSkills}</Link>
               </li>
               <li>
-                <a className="text-slate-400 hover:text-slate-200 transition duration-150 ease-in-out" href="https://github.com/IgnitionAI/ignition#algorithms" target="_blank" rel="noopener noreferrer">{t.links.algorithms}</a>
+                <a className="text-slate-400 hover:text-slate-200 transition duration-150 ease-in-out" href="/llms.txt">{t.links.llmsTxt}</a>
               </li>
               <li>
-                <a className="text-slate-400 hover:text-slate-200 transition duration-150 ease-in-out" href="https://github.com/IgnitionAI/ignition#train-in-the-browser-deploy-everywhere" target="_blank" rel="noopener noreferrer">{t.links.onnxExport}</a>
+                <Link className="text-slate-400 hover:text-slate-200 transition duration-150 ease-in-out" href="/en/docs/api/README">{t.links.apiReference}</Link>
+              </li>
+              <li>
+                <Link className="text-slate-400 hover:text-slate-200 transition duration-150 ease-in-out" href={`/${locale}/docs/algorithms`}>{t.links.algorithms}</Link>
+              </li>
+              <li>
+                <Link className="text-slate-400 hover:text-slate-200 transition duration-150 ease-in-out" href={`/${locale}/docs/tutorials/onnx-unity`}>{t.links.onnxExport}</Link>
               </li>
             </ul>
           </div>
@@ -107,7 +114,7 @@ export default function Footer({ t, locale }: { t: typeof FooterMessages; locale
                 <a className="text-slate-400 hover:text-slate-200 transition duration-150 ease-in-out" href="https://github.com/IgnitionAI/ignition/discussions" target="_blank" rel="noopener noreferrer">{t.links.discussions}</a>
               </li>
               <li>
-                <a className="text-slate-400 hover:text-slate-200 transition duration-150 ease-in-out" href="https://github.com/IgnitionAI/ignition/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">{t.links.contributing}</a>
+                <a className="text-slate-400 hover:text-slate-200 transition duration-150 ease-in-out" href="https://github.com/IgnitionAI/ignition#contributing" target="_blank" rel="noopener noreferrer">{t.links.contributing}</a>
               </li>
             </ul>
           </div>

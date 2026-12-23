@@ -18,14 +18,22 @@ import {
   type LearnedRace,
 } from "./learned-race";
 import type { DriverCheckpoint } from "./learned-driver";
+import {
+  createJepaRaceDriver,
+  type JepaRaceDriver,
+  type TrainRacingJepaPilotResult,
+} from "./jepa-driver";
 const RaceGarage = lazy(() => import("./RaceGarage"));
 const TrainingPanel = lazy(() => import("./TrainingPanel"));
+const AutonomousJepaPanel = lazy(() => import("./AutonomousJepaPanel"));
 
 const copy = {
   fr: {
     garage: "Garage",
     drive: "Essais libres",
     training: "Entraîner",
+    jepa: "Pilote JEPA",
+    autonomous: "Autonomous JEPA",
     race: "Course",
     tag: "LE LABORATOIRE DES PILOTES",
     title: "Votre voiture.\nVotre trajectoire.",
@@ -60,6 +68,8 @@ const copy = {
     garage: "Garage",
     drive: "Free practice",
     training: "Train",
+    jepa: "JEPA Pilot",
+    autonomous: "Autonomous JEPA",
     race: "Race",
     tag: "THE DRIVER LAB",
     title: "Your car.\nYour racing line.",
@@ -126,17 +136,24 @@ export default function RacingApp() {
   const [race, setRace] = useState<RaceWorld>();
   const [reference, setReference] = useState(false);
   const [trainingMode, setTrainingMode] = useState(false);
+  const [trainingInitialMode, setTrainingInitialMode] = useState<"classic" | "jepa">("classic");
+  const [autonomousMode, setAutonomousMode] = useState(false);
   const [garageMode, setGarageMode] = useState(false);
   const [preferredDriver, setPreferredDriver] = useState<string>();
   const [learned, setLearned] = useState<LearnedRace>();
+  const [jepaDriver, setJepaDriver] = useState<JepaRaceDriver>();
+  const [jepaResult, setJepaResult] = useState<TrainRacingJepaPilotResult>();
   const [follow, setFollow] = useState(0);
   const displayedDriver = race?.drivers[learned ? follow : 0];
   useEffect(() => () => learned?.dispose(), [learned]);
+  useEffect(() => () => jepaDriver?.dispose(), [jepaDriver]);
   const [, updateHUD] = useState(0);
   const resetSession = (competitive: boolean, references = false) => {
     setTrainingMode(false);
+    setAutonomousMode(false);
     setGarageMode(false);
     setLearned(undefined);
+    setJepaDriver(undefined);
     setFollow(0);
     const next = competitive
       ? new RaceWorld({ count: references ? 4 : 1, ghost: true })
@@ -148,6 +165,24 @@ export default function RacingApp() {
     setSpeed(0);
     setPaused(true);
     setStarted(false);
+  };
+  const launchJepaRace = (result: TrainRacingJepaPilotResult) => {
+    const nextRace = new RaceWorld({ count: 4, ghost: false, countdown: 3 });
+    const driver = createJepaRaceDriver(result.bundle, { seed: 42 });
+    setTrainingMode(false);
+    setAutonomousMode(false);
+    setGarageMode(false);
+    setLearned(undefined);
+    setReference(false);
+    setJepaResult(result);
+    setJepaDriver(driver);
+    setRace(nextRace);
+    setWorld(nextRace.drivers[0].world);
+    setFollow(0);
+    keys.clear();
+    setSpeed(0);
+    setStarted(true);
+    setPaused(false);
   };
   const keys = useRef(new Set<string>()).current;
   const [started, setStarted] = useState(false),
@@ -250,34 +285,76 @@ export default function RacingApp() {
         </a>
         <nav aria-label="Modes">
           <button
-            className={!race && !trainingMode && !garageMode ? "active" : ""}
+            className={!race && !trainingMode && !garageMode && !autonomousMode ? "active" : ""}
             onClick={() => resetSession(false)}
           >
             {t.drive}
           </button>
           <button
-            className={trainingMode ? "active" : ""}
+            className={trainingMode && trainingInitialMode === "classic" ? "active" : ""}
             onClick={() => {
               keys.clear();
               setPaused(true);
               setRace(undefined);
               setStarted(false);
+              setTrainingInitialMode("classic");
               setTrainingMode(true);
+              setAutonomousMode(false);
               setGarageMode(false);
               setLearned(undefined);
+              setJepaDriver(undefined);
               setFollow(0);
             }}
           >
             {t.training}
           </button>
           <button
-            className={race || garageMode ? "active" : ""}
+            className={(trainingMode && trainingInitialMode === "jepa") || !!jepaDriver ? "active" : ""}
+            data-testid="nav-jepa"
+            onClick={() => {
+              keys.clear();
+              setPaused(true);
+              setRace(undefined);
+              setStarted(false);
+              setTrainingInitialMode("jepa");
+              setTrainingMode(true);
+              setAutonomousMode(false);
+              setGarageMode(false);
+              setLearned(undefined);
+              setJepaDriver(undefined);
+              setFollow(0);
+            }}
+          >
+            {t.jepa}
+          </button>
+          <button
+            className={autonomousMode ? "active" : ""}
+            data-testid="nav-autonomous-jepa"
+            onClick={() => {
+              keys.clear();
+              setPaused(true);
+              setRace(undefined);
+              setStarted(false);
+              setTrainingMode(false);
+              setGarageMode(false);
+              setLearned(undefined);
+              setJepaDriver(undefined);
+              setAutonomousMode(true);
+              setFollow(0);
+            }}
+          >
+            {t.autonomous}
+          </button>
+          <button
+            className={(race && !jepaDriver) || garageMode ? "active" : ""}
             data-testid="nav-race"
             onClick={() => {
               keys.clear();
               setPaused(true);
               setTrainingMode(false);
+              setAutonomousMode(false);
               setGarageMode(true);
+              setJepaDriver(undefined);
             }}
           >
             {t.race}
@@ -295,6 +372,12 @@ export default function RacingApp() {
         </button>
       </header>
       <main className="race-layout">
+        {autonomousMode ? (
+          <Suspense fallback={<aside className="race-sidebar"><p>{t.loading}</p></aside>}>
+            <AutonomousJepaPanel lang={lang} />
+          </Suspense>
+        ) : (
+          <>
         <aside className="race-sidebar">
           {garageMode ? (
             <Suspense fallback={<p>{t.loading}</p>}>
@@ -308,6 +391,7 @@ export default function RacingApp() {
                 onPractice={(r) => resetSession(true, r)}
                 onStart={(session) => {
                   keys.clear();
+                  setJepaDriver(undefined);
                   setLearned(session);
                   setRace(session.race);
                   setWorld(session.race.drivers[0].world);
@@ -321,8 +405,95 @@ export default function RacingApp() {
             </Suspense>
           ) : trainingMode ? (
             <Suspense fallback={<p>{t.loading}</p>}>
-              <TrainingPanel lang={lang} onWorld={setWorld} onRace={(id) => { setPreferredDriver(id); setTrainingMode(false); setGarageMode(true); setWorld(new DrivingWorld()); setSpeed(0); setPaused(true); keys.clear(); }} />
+              <TrainingPanel
+                lang={lang}
+                initialMode={trainingInitialMode}
+                onWorld={setWorld}
+                onLaunchJepaRace={launchJepaRace}
+                onRace={(id) => {
+                  setPreferredDriver(id);
+                  setTrainingMode(false);
+                  setGarageMode(true);
+                  setWorld(new DrivingWorld());
+                  setSpeed(0);
+                  setPaused(true);
+                  keys.clear();
+                }}
+              />
             </Suspense>
+          ) : jepaDriver && jepaResult ? (
+            <div className="training-panel" data-testid="jepa-race-sidebar">
+              <div className="eyebrow">IGNITION JEPA · LIVE 3D MPC</div>
+              <h1>{lang === "fr" ? "Pilote JEPA\nen course." : "JEPA Pilot\nracing live."}</h1>
+              <p className="race-intro">
+                {lang === "fr"
+                  ? "La voiture 1 planifie ses trajectoires dans l’espace latent via @ignitionai/jepa/runtime face à 3 voitures de référence."
+                  : "Car 0 plans trajectories in latent space via @ignitionai/jepa/runtime against 3 reference cars."}
+              </p>
+              <dl className="jepa-metrics-grid">
+                <div>
+                  <dt>mode</dt>
+                  <dd>
+                    {jepaDriver.getTelemetry().encoderMode === "structured"
+                      ? "structured DeepSets"
+                      : jepaDriver.getTelemetry().encoderMode}
+                  </dd>
+                </div>
+                <div>
+                  <dt>avgPlanMs</dt>
+                  <dd>{jepaDriver.getTelemetry().avgPlanMs.toFixed(2)} ms</dd>
+                </div>
+                <div>
+                  <dt>planCalls</dt>
+                  <dd>{jepaDriver.getTelemetry().planCalls}</dd>
+                </div>
+                <div>
+                  <dt>bundle</dt>
+                  <dd>{(jepaResult.metrics.bundleSizeBytes / 1024).toFixed(1)} KB</dd>
+                </div>
+                <div>
+                  <dt>predLoss</dt>
+                  <dd>{jepaResult.metrics.finalPredLoss.toFixed(4)}</dd>
+                </div>
+                <div>
+                  <dt>latentStd</dt>
+                  <dd>{jepaResult.metrics.finalLatentStd.toFixed(3)}</dd>
+                </div>
+              </dl>
+              <div className="training-actions">
+                <button
+                  className="drive-button"
+                  onClick={() => {
+                    keys.clear();
+                    setPaused(!paused);
+                    (document.activeElement as HTMLElement)?.blur();
+                  }}
+                >
+                  {paused ? t.resume : t.pause}
+                  <span>↗</span>
+                </button>
+                <button onClick={() => launchJepaRace(jepaResult)}>
+                  {lang === "fr" ? "Relancer la course JEPA" : "Restart JEPA race"}
+                </button>
+                <button
+                  onClick={() => {
+                    keys.clear();
+                    setPaused(true);
+                    setRace(undefined);
+                    setStarted(false);
+                    setJepaDriver(undefined);
+                    setTrainingInitialMode("jepa");
+                    setTrainingMode(true);
+                  }}
+                >
+                  {lang === "fr" ? "Retour au labo JEPA" : "Back to JEPA lab"}
+                </button>
+              </div>
+              <div className="local-badge">
+                <i />
+                @IGNITIONAI/JEPA/RUNTIME
+              </div>
+            </div>
           ) : (
             <>
               <div className="eyebrow">{t.tag}</div>
@@ -420,7 +591,7 @@ export default function RacingApp() {
           )}
         </aside>
         <section className="race-viewport" aria-label={t.track}>
-          {!trainingMode && !garageMode && !reference && (!learned || learned.human) && (
+          {!trainingMode && !garageMode && !reference && !jepaDriver && (!learned || learned.human) && (
             <button className="recovery-button" disabled={!!race && (race.finished || race.countdown > 0)} onClick={() => {
               keys.clear();
               if (race) race.rescue(0);
@@ -444,6 +615,7 @@ export default function RacingApp() {
               race={race}
               reference={reference}
               learned={learned}
+              jepaDriver={jepaDriver}
               onStats={(value) => {
                 setSpeed(value);
                 updateHUD((n) => n + 1);
@@ -452,6 +624,30 @@ export default function RacingApp() {
           </SceneBoundary>
           <Loading label={t.loading} />
           {race && <RaceMap race={race} follow={learned ? follow : 0} />}
+          {race && jepaDriver && (() => {
+            const telemetry = jepaDriver.getTelemetry();
+            const modeLabel =
+              telemetry.encoderMode === "structured"
+                ? "structured DeepSets"
+                : telemetry.encoderMode;
+            return (
+              <div className="jepa-telemetry-hud" data-testid="jepa-telemetry">
+                <div className="jepa-hud-title">IGNITION JEPA · MPC</div>
+                <div className="jepa-hud-row">
+                  <span>mode</span>
+                  <strong>{modeLabel}</strong>
+                </div>
+                <div className="jepa-hud-row">
+                  <span>avgPlanMs</span>
+                  <strong>{telemetry.avgPlanMs.toFixed(2)} ms</strong>
+                </div>
+                <div className="jepa-hud-row">
+                  <span>planCalls</span>
+                  <strong>{telemetry.planCalls}</strong>
+                </div>
+              </div>
+            );
+          })()}
           {learned && (
             <div className="spectator-controls">
               <label>
@@ -481,7 +677,7 @@ export default function RacingApp() {
           <div className="session-pill">
             <i />
             {race
-              ? `${reference ? (lang === "fr" ? "RÉFÉRENCES À RÈGLES" : "RULE-BASED REFERENCES") : t.race} · ${Math.min(3, race.drivers[learned ? follow : 0].laps + 1)}/3`
+              ? `${jepaDriver ? "JEPA MPC" : reference ? (lang === "fr" ? "RÉFÉRENCES À RÈGLES" : "RULE-BASED REFERENCES") : t.race} · ${Math.min(3, race.drivers[learned ? follow : 0].laps + 1)}/3`
               : trainingMode
                 ? t.training
                 : t.mode}
@@ -508,6 +704,7 @@ export default function RacingApp() {
               <h2>{lang === "fr" ? "Résultat" : "Result"}</h2>
               {race.ghost && <p>{lang === "fr" ? "Course en mode fantôme" : "Ghost race"}</p>}
               {learned && <p>{learned.competitors[follow].name}</p>}
+              {jepaDriver && <p>JEPA Pilot (MPC)</p>}
               <p>
                 {displayedDriver.finishSeconds === null
                   ? lang === "fr"
@@ -524,7 +721,12 @@ export default function RacingApp() {
                 {race.standings.map((d) => (
                   <li key={d.id}>
                     <span className="result-driver">
-                      {learned?.competitors[d.id]?.name ?? `#${d.id + 1}`}
+                      {learned?.competitors[d.id]?.name ??
+                        (jepaDriver
+                          ? d.id === 0
+                            ? "JEPA Pilot (MPC)"
+                            : `Reference #${d.id + 1}`
+                          : `#${d.id + 1}`)}
                       {learned && <small>{learned.competitors[d.id].id}</small>}
                     </span>
                     <span className="result-time">{d.finishSeconds === null ? "DNF" : `${d.finishSeconds.toFixed(2)} s`}</span>
@@ -534,7 +736,9 @@ export default function RacingApp() {
               <button
                 data-testid="new-race"
                 onClick={() => {
-                  if (learned) {
+                  if (jepaDriver && jepaResult) {
+                    launchJepaRace(jepaResult);
+                  } else if (learned) {
                     setGarageMode(true);
                     setPaused(true);
                     setStarted(false);
@@ -543,11 +747,15 @@ export default function RacingApp() {
                   } else resetSession(true, reference);
                 }}
               >
-                {learned
+                {jepaDriver
                   ? lang === "fr"
-                    ? "Nouvelle course"
-                    : "New race"
-                  : t.reset}
+                    ? "Relancer la course JEPA"
+                    : "Restart JEPA race"
+                  : learned
+                    ? lang === "fr"
+                      ? "Nouvelle course"
+                      : "New race"
+                    : t.reset}
               </button>
             </div>
           )}
@@ -568,15 +776,19 @@ export default function RacingApp() {
             </div>
           )}
           <div className="driving-hint">
-            {learned && !learned.human
+            {jepaDriver
               ? lang === "fr"
-                ? "Course de réseaux appris · poids figés"
-                : "Learned networks racing · frozen weights"
-              : trainingMode
+                ? "Voiture 1 pilotée par Ignition JEPA (World Model + MPC) · Runtime Float32Array sans TF.js"
+                : "Car 0 driven by Ignition JEPA (World Model + MPC) · Zero-dependency Float32Array runtime"
+              : learned && !learned.human
                 ? lang === "fr"
-                  ? "Trajectoires collectées pendant l’apprentissage"
-                  : "Trajectories collected during learning"
-                : t.hint}
+                  ? "Course de réseaux appris · poids figés"
+                  : "Learned networks racing · frozen weights"
+                : trainingMode
+                  ? lang === "fr"
+                    ? "Trajectoires collectées pendant l’apprentissage"
+                    : "Trajectories collected during learning"
+                  : t.hint}
           </div>
           <div className="speedometer">
             <span>{t.speed}</span>
@@ -587,6 +799,8 @@ export default function RacingApp() {
             </div>
           </div>
         </section>
+          </>
+        )}
       </main>
     </div>
   );
