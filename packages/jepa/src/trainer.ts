@@ -15,6 +15,8 @@ export interface JepaTrainerConfig {
   rewardScale?: number;
   /** Discount factor gamma for TD(0) terminal value head V(z) (default: 0.99) */
   valueGamma?: number;
+  /** Positive-class weight for rare hazard terminations in hazardHead BCE loss (default: 1) */
+  hazardPosWeight?: number;
   /** Capacity of the SequenceReplayBuffer */
   bufferCapacity?: number;
   /** Skip pre-training validation (not recommended; default: false) */
@@ -143,6 +145,7 @@ export class JepaTrainer {
   private readonly trainHorizon: number;
   private readonly rewardScale: number;
   private readonly valueGamma: number;
+  private readonly hazardPosWeight: number;
   private stepCount = 0;
 
   constructor(topology: JepaTopologySpec, config: JepaTrainerConfig = {}) {
@@ -169,6 +172,7 @@ export class JepaTrainer {
     this.trainHorizon = config.trainHorizon ?? Math.min(topology.predictor.horizon, 6);
     this.rewardScale = config.rewardScale ?? 1.0;
     this.valueGamma = config.valueGamma ?? 0.99;
+    this.hazardPosWeight = Math.max(1, config.hazardPosWeight ?? 1);
   }
 
   /**
@@ -407,8 +411,12 @@ export class JepaTrainer {
         const hazardLogit = this.model.predictHazardLogit(zNext);
 
         const costLoss = tf.mean(tf.square(tf.sub(costPred, costTargetT))) as tf.Scalar;
+        const hazardWeights =
+          this.hazardPosWeight > 1
+            ? tf.add(1, tf.mul(hazardTargetT, this.hazardPosWeight - 1))
+            : undefined;
         const hazardLoss = tf.mean(
-          tf.losses.sigmoidCrossEntropy(hazardTargetT, hazardLogit),
+          tf.losses.sigmoidCrossEntropy(hazardTargetT, hazardLogit, hazardWeights),
         ) as tf.Scalar;
 
         costLossVal = costLoss.dataSync()[0];

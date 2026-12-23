@@ -33,7 +33,7 @@ const INITIAL_TELEMETRY: DroneJepaTelemetry = {
   bundleBytes: 0,
   bundleKb: 0,
   paramCount: 0,
-  horizon: 6,
+  horizon: 10,
 };
 
 export function App() {

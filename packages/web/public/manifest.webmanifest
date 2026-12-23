@@ -1,0 +1,71 @@
+{
+  "name": "IgnitionAI — Browser RL & JEPA",
+  "short_name": "IgnitionAI",
+  "description": "Train reinforcement learning agents and JEPA world models in your browser. Deploy anywhere via ONNX.",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "en",
+  "categories": ["developer", "education", "utilities"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "AI Agent Skills",
+      "short_name": "Skills",
+      "description": "Install all 10 official IgnitionAI Agent Skills",
+      "url": "/en/docs/skills",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Drone 3D — JEPA",
+      "short_name": "Drone JEPA",
+      "description": "Launch the 6-DoF 3D JEPA drone demo",
+      "url": "/demos/drone-jepa/",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Ignition City — JEPA",
+      "short_name": "City JEPA",
+      "description": "Launch the autonomous city 3D JEPA demo",
+      "url": "/demos/autonomous-city/",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Circuit Racing",
+      "short_name": "Racing",
+      "description": "Launch the 3D circuit racing demo",
+      "url": "/demos/car-circuit/",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

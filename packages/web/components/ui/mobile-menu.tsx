@@ -40,7 +40,7 @@ export default function MobileMenu({ t, locale }: { t: typeof NavMessages; local
       <button
         ref={trigger}
         type="button"
-        className={`group inline-flex w-8 h-8 text-slate-300 hover:text-white text-center items-center justify-center transition`}
+        className={`group inline-flex w-11 h-11 -mr-1.5 text-slate-300 hover:text-white text-center items-center justify-center transition rounded-lg`}
         aria-controls="mobile-nav"
         aria-expanded={mobileNavOpen}
         onClick={() => setMobileNavOpen(!mobileNavOpen)}

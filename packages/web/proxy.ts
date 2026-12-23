@@ -11,6 +11,7 @@ function isExcluded(pathname: string): boolean {
     pathname.startsWith('/demos') ||
     pathname.startsWith('/api') ||
     pathname.startsWith('/_next') ||
+    pathname === '/offline' ||
     /\.[^/]+$/.test(pathname)
   )
 }

@@ -4,21 +4,23 @@ export interface Vec3 {
   z: number;
 }
 
-export type DroneActionIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type DroneActionIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
 export const DRONE_ACTION_NAMES = [
   'hover',
-  'forward',
-  'backward',
-  'left',
-  'right',
+  'north',
+  'northeast',
+  'east',
+  'southeast',
+  'south',
+  'southwest',
+  'west',
+  'northwest',
   'climb',
   'descend',
-  'diag_ne',
-  'diag_nw',
 ] as const;
 
-export const DRONE_NUM_ACTIONS = 9;
+export const DRONE_NUM_ACTIONS = 11;
 export const DRONE_DT = 1 / 30;
 export const DRONE_ACTION_REPEAT = 3;
 
@@ -32,9 +34,9 @@ export const WAYPOINT_CAPTURE_RADIUS = 1.35;
 
 export const HORIZ_ACCEL = 11.5;
 export const VERT_ACCEL = 9.5;
-export const HORIZ_DRAG = 1.45;
+export const HORIZ_DRAG = 1.0;
 export const VERT_DRAG = 1.9;
-export const HOVER_BRAKE = 2.6;
+export const HOVER_BRAKE = 3.4;
 export const MAX_HORIZ_SPEED = 8.5;
 export const MAX_VERT_SPEED = 5.5;
 
@@ -44,14 +46,16 @@ const INV_SQRT2 = Math.SQRT1_2;
 
 export const ACTION_THRUST_DIRS: readonly Vec3[] = [
   { x: 0, y: 0, z: 0 }, // 0: hover
-  { x: 0, y: 0, z: 1 }, // 1: forward (+Z)
-  { x: 0, y: 0, z: -1 }, // 2: backward (-Z)
-  { x: -1, y: 0, z: 0 }, // 3: left (-X)
-  { x: 1, y: 0, z: 0 }, // 4: right (+X)
-  { x: 0, y: 1, z: 0 }, // 5: climb (+Y)
-  { x: 0, y: -1, z: 0 }, // 6: descend (-Y)
-  { x: INV_SQRT2, y: 0, z: INV_SQRT2 }, // 7: diag_ne (+X, +Z)
-  { x: -INV_SQRT2, y: 0, z: INV_SQRT2 }, // 8: diag_nw (-X, +Z)
+  { x: 0, y: 0, z: 1 }, // 1: north (+Z)
+  { x: INV_SQRT2, y: 0, z: INV_SQRT2 }, // 2: northeast (+X, +Z)
+  { x: 1, y: 0, z: 0 }, // 3: east (+X)
+  { x: INV_SQRT2, y: 0, z: -INV_SQRT2 }, // 4: southeast (+X, -Z)
+  { x: 0, y: 0, z: -1 }, // 5: south (-Z)
+  { x: -INV_SQRT2, y: 0, z: -INV_SQRT2 }, // 6: southwest (-X, -Z)
+  { x: -1, y: 0, z: 0 }, // 7: west (-X)
+  { x: -INV_SQRT2, y: 0, z: INV_SQRT2 }, // 8: northwest (-X, +Z)
+  { x: 0, y: 1, z: 0 }, // 9: climb (+Y)
+  { x: 0, y: -1, z: 0 }, // 10: descend (-Y)
 ];
 
 export type PoiId = 'helipad' | 'tower' | 'turbine' | 'cargo';
@@ -276,17 +280,17 @@ export function stepDroneKinematics(
     yaw = normalizeAngle(yaw + err * Math.min(1, dt * 6.5));
   }
 
-  // Body-frame horizontal thrust acceleration for realistic banking pitch & roll
+  // Body-frame blended velocity + acceleration for silky cinematic banking pitch & roll
   const sinY = Math.sin(yaw);
   const cosY = Math.cos(yaw);
-  const cmdAx = dir.x * HORIZ_ACCEL;
-  const cmdAz = dir.z * HORIZ_ACCEL;
-  const fwdAccel = cmdAx * sinY + cmdAz * cosY;
-  const rightAccel = cmdAx * cosY - cmdAz * sinY;
+  const blendAx = dir.x * HORIZ_ACCEL * 0.45 + vx * 1.45;
+  const blendAz = dir.z * HORIZ_ACCEL * 0.45 + vz * 1.45;
+  const fwdSignal = blendAx * sinY + blendAz * cosY;
+  const rightSignal = blendAx * cosY - blendAz * sinY;
 
-  const targetPitch = clamp(fwdAccel / 26.0, -0.4, 0.4);
-  const targetRoll = clamp(-rightAccel / 26.0, -0.4, 0.4);
-  const attAlpha = Math.min(1, dt * 11.0);
+  const targetPitch = clamp(fwdSignal / 30.0, -0.36, 0.36);
+  const targetRoll = clamp(-rightSignal / 30.0, -0.36, 0.36);
+  const attAlpha = Math.min(1, dt * 7.5);
   const pitch = state.pitch + (targetPitch - state.pitch) * attAlpha;
   const roll = state.roll + (targetRoll - state.roll) * attAlpha;
 

@@ -33,34 +33,35 @@ async function main() {
 
   const t0 = performance.now();
   const seed = 42;
-  const episodes = 280;
-  const maxStepsPerEpisode = 65;
-  const trainSteps = 1200;
-  const batchSize = 32;
+  const episodes = 500;
+  const maxStepsPerEpisode = 68;
+  const trainSteps = 2800;
+  const batchSize = 48;
 
   const env = new DroneJepaEnv({ maxEpisodeSteps: maxStepsPerEpisode, seed });
 
   const topologyOverrides: JepaTopologyOverrides = {
-    latentDim: 24,
-    encoderHiddenDims: [48, 48],
-    predictorHiddenDims: [40],
-    horizon: 6,
+    latentDim: 32,
+    encoderHiddenDims: [56, 56],
+    predictorHiddenDims: [48],
+    horizon: 10,
     numCandidates: 20,
     cemIterations: 2,
-    hazardWeight: 28,
-    goalWeight: 0.6,
-    valueWeight: 1.0,
+    hazardWeight: 20,
+    goalWeight: 0.55,
+    valueWeight: 0.25,
     seed,
   };
 
   const agent = JepaAgent.fromEnv(env, topologyOverrides, {
     batchSize,
-    trainHorizon: 4,
-    rewardScale: 2.0,
-    valueGamma: 0.94,
-    bufferCapacity: 28_000,
-    jepaLr: 2e-3,
-    headLr: 3.5e-3,
+    trainHorizon: 5,
+    rewardScale: 1.0,
+    valueGamma: 0.85,
+    hazardPosWeight: 16,
+    bufferCapacity: 40_000,
+    jepaLr: 1.8e-3,
+    headLr: 3e-3,
     skipValidation: true,
     seed,
   });
@@ -78,18 +79,21 @@ async function main() {
   }
 
   console.log(
-    `[pretrain-drone-jepa] Validated ${agent.topology.encoder.mode} JEPA (obsDim=${agent.topology.encoder.obsDim}, latentDim=${agent.topology.encoder.latentDim}, params=${validation.metrics.paramCount}, estPlan=${validation.metrics.estimatedLatencyMs.toFixed(2)}ms)`,
+    `[pretrain-drone-jepa] Validated ${agent.topology.encoder.mode} JEPA (obsDim=${agent.topology.encoder.obsDim}, latentDim=${agent.topology.encoder.latentDim}, horizon=${agent.topology.planner.horizon}, params=${validation.metrics.paramCount}, estPlan=${validation.metrics.estimatedLatencyMs.toFixed(2)}ms)`,
   );
 
   try {
-    // Phase 1: Collect rich 3D trajectories across open flight, direct storm hits, safe detours, intruder & wind
     const scenarios: DroneTrainingScenario[] = [
       'open_3d',
       'storm_corridor',
-      'storm_corridor',
+      'poi_tour_storms',
+      'vertical_3d',
+      'all_hazards',
       'double_storm',
       'intruder_patrol',
-      'wind_storm',
+      'all_hazards',
+      'vertical_3d',
+      'hover_hold',
     ];
     const rng = createRng(seed + 777);
     let totalTransitions = 0;
@@ -99,15 +103,16 @@ async function main() {
       const scenario = scenarios[ep % scenarios.length];
       env.reset(scenario);
 
-      // 3 distinct behavioral modes:
-      // - Safe 3D navigator with strong avoidance (teaches clean detours & waypoint capture)
-      // - Reckless direct flyer (avoidanceWeight = 0) that intentionally flies straight into corridor storms
-      //   so hazardHead learns razor-sharp P(hazard | z) contrast!
-      // - Exploratory random-chunked flyer covering all 9 actions in all directions
+      // Balanced behavioral mix:
+      // - Safe 3D navigator with strong avoidance (clean detours & multi-POI captures)
+      // - Moderate navigator (boundary transitions around storms)
+      // - Deliberate reckless flyer (avoidanceWeight = 0) so hazardHead learns razor-sharp boundaries
+      // - Exploratory sticky-random flyer covering all 11 symmetric actions
       const modeRoll = ep % 6;
       const isReckless = modeRoll === 2 || modeRoll === 4;
-      const noiseProb = modeRoll === 5 ? 0.6 : isReckless ? 0.1 : 0.1;
-      const avoidanceWeight = isReckless ? 0.0 : modeRoll === 3 ? 0.8 : 1.75;
+      const noiseProb = modeRoll === 5 ? 0.55 : 0.08;
+      const avoidanceWeight =
+        scenario === 'hover_hold' ? 1.5 : isReckless ? 0.0 : modeRoll === 3 ? 0.9 : 1.9;
 
       const transitions = [];
       let state = env.observe();
@@ -116,7 +121,7 @@ async function main() {
       for (let t = 0; t < maxStepsPerEpisode; t++) {
         let action: DroneActionIndex;
         if (rng() < noiseProb) {
-          if (rng() < 0.6) {
+          if (rng() < 0.55) {
             stickyAction = Math.floor(rng() * DRONE_NUM_ACTIONS) as DroneActionIndex;
           }
           action = stickyAction;
@@ -151,22 +156,110 @@ async function main() {
       agent.trainer.buffer.addEpisode(transitions);
     }
 
+    // Targeted short hazard-probe episodes (50% exact 2-storm, 25% 1-storm, 25% all-3-hazards)
+    // so hazardHead stays razor-sharp on storm-1 -> storm-2 transitions and when all 3 slots fire.
+    const probeEpisodes = 90;
+    let probeAdded = 0;
+    for (let p = 0; p < probeEpisodes; p++) {
+      env.reset('all_hazards');
+      const countMode = p % 4;
+      if (countMode === 0) {
+        env.world.hazards[0].active = true;
+        env.world.hazards[1].active = false;
+        env.world.hazards[2].active = false;
+      } else if (countMode === 1 || countMode === 2) {
+        env.world.hazards[0].x = 0.0;
+        env.world.hazards[0].y = 5.2;
+        env.world.hazards[0].z = 0.5;
+        env.world.hazards[0].radius = 3.4;
+        env.world.hazards[0].active = true;
+        env.world.hazards[1].x = -4.2;
+        env.world.hazards[1].y = 5.8;
+        env.world.hazards[1].z = -4.8;
+        env.world.hazards[1].radius = 2.6;
+        env.world.hazards[1].active = true;
+        env.world.hazards[2].active = false;
+      } else {
+        env.world.hazards[0].active = true;
+        env.world.hazards[1].active = true;
+        env.world.hazards[2].active = true;
+      }
+
+      const activeHazards = env.world.hazards.filter((h) => h.active);
+      const h = activeHazards[p % activeHazards.length];
+      let ux = rng() * 2 - 1;
+      let uy = (rng() * 2 - 1) * 0.55;
+      let uz = rng() * 2 - 1;
+      const uLen = Math.hypot(ux, uy, uz) || 1;
+      ux /= uLen;
+      uy /= uLen;
+      uz /= uLen;
+
+      const offset = h.radius + 0.65 + 2.0 + rng() * 3.0;
+      const clampVal = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
+      env.world.drone.x = clampVal(h.x + ux * offset, -15, 15);
+      env.world.drone.y = clampVal(h.y + uy * offset, 1.8, 10.2);
+      env.world.drone.z = clampVal(h.z + uz * offset, -15, 15);
+      env.world.drone.vx = 0;
+      env.world.drone.vy = 0;
+      env.world.drone.vz = 0;
+      env.world.setTarget(
+        h.x - ux * (h.radius + 4.0),
+        h.y - uy * (h.radius + 4.0),
+        h.z - uz * (h.radius + 4.0),
+        'Hazard Probe',
+      );
+
+      if (env.hazardFlag()) continue;
+
+      const transitions = [];
+      let state = env.observe();
+      for (let t = 0; t < 18; t++) {
+        const action = referenceDronePolicy(env.world, 0.0);
+        env.step(action);
+        const nextState = env.observe();
+        const reward = env.reward();
+        const terminated = env.terminated();
+        const truncated = env.truncated();
+
+        transitions.push({
+          state,
+          action,
+          reward,
+          nextState,
+          terminated,
+          truncated,
+        });
+        totalTransitions += 1;
+        state = nextState;
+
+        if (terminated) {
+          hazardEpisodes += 1;
+          break;
+        }
+        if (truncated) break;
+      }
+
+      if (transitions.length > 0) {
+        agent.trainer.buffer.addEpisode(transitions);
+        probeAdded += 1;
+      }
+    }
+
     console.log(
-      `[pretrain-drone-jepa] Collected ${episodes} episodes (${totalTransitions} transitions, ${hazardEpisodes} hazard terminations). Training ${trainSteps} updates on TF.js CPU...`,
+      `[pretrain-drone-jepa] Collected ${episodes + probeAdded} episodes (${episodes} main + ${probeAdded} hazard probes, ${totalTransitions} transitions, ${hazardEpisodes} hazard terminations). Training ${trainSteps} updates on TF.js CPU...`,
     );
 
-    // Phase 2: Train JEPA world model + stop-gradient cost, hazard, value, policy heads
     let lastMetrics: JepaTrainMetrics | null = null;
     for (let step = 1; step <= trainSteps; step++) {
       lastMetrics = agent.trainer.trainStep(batchSize);
-      if (step === 1 || step % 200 === 0 || step === trainSteps) {
+      if (step === 1 || step % 400 === 0 || step === trainSteps) {
         console.log(
           `  step ${step}/${trainSteps} | pred=${lastMetrics.predLoss.toFixed(4)} | cost=${lastMetrics.costLoss.toFixed(4)} | hazard=${lastMetrics.hazardLoss.toFixed(4)} | val=${lastMetrics.valueLoss.toFixed(4)} | pol=${lastMetrics.policyLoss.toFixed(4)} | std=${lastMetrics.latentStd.toFixed(3)}`,
         );
       }
     }
 
-    // Phase 3: Export frozen bundle & quantize to Float16 binary (.jepa)
     const bundle = agent.exportBundle({
       domain: 'demo-drone-jepa',
       encoderMode: agent.topology.encoder.mode,
