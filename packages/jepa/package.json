@@ -1,6 +1,6 @@
 {
   "name": "@ignitionai/jepa",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Ignition JEPA — self-supervised world models, topology generator, validator, TF.js trainer, and zero-dependency Float32Array MPC runtime",
   "type": "module",
   "main": "dist/index.js",
@@ -26,6 +26,14 @@
   ],
   "author": "salim4n (@IgnitionAI)",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/IgnitionAI/ignition"
+  },
+  "homepage": "https://github.com/IgnitionAI/ignition#readme",
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "@ignitionai/core": "workspace:*",
     "@tensorflow/tfjs": "^4.22.0",

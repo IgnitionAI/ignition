@@ -98,6 +98,7 @@ Runnable copy: `examples/skill-quickstart.ts` (tested by `examples/skill-quickst
 | To evaluate across seeds and report numbers | **ignition-evaluate** | `skills/ignition-evaluate/` |
 | To export a trained policy to ONNX | **ignition-export-onnx** | `skills/ignition-export-onnx/` |
 | To save and load weights / runner state | **ignition-save-load** | `skills/ignition-save-load/` |
+| To build a latent world model with dynamic goals & zero-TF.js MPC | **ignition-jepa** | `skills/ignition-jepa/` |
 
 Follow this index; do not invent extra skill names.
 

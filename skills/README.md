@@ -1,6 +1,6 @@
 # IgnitionRL agent skills
 
-Nine Agent Skills (`SKILL.md`) so a code agent can use `@ignitionai/*` **0.1.0** without extra context: create an env, train, split train/infer, evaluate, export.
+Ten Agent Skills (`SKILL.md`) so a code agent can use `@ignitionai/*` **0.2.0** without extra context: create an env, train, build JEPA world models, split train/infer, evaluate, export.
 
 Success is measured only with numbers you actually ran: CartPole training, evaluation on several seeds, ONNX export. Do not claim convergence without those measurements.
 
@@ -17,6 +17,7 @@ Success is measured only with numbers you actually ran: CartPole training, evalu
 | ignition-evaluate | Report returns across at least three declared seeds; no invented thresholds. | `skills/ignition-evaluate/` |
 | ignition-export-onnx | Export a trained TF.js policy to ONNX using the published backend API. | `skills/ignition-export-onnx/` |
 | ignition-save-load | Persist and restore agent weights and runner-facing state. | `skills/ignition-save-load/` |
+| ignition-jepa | Build, validate, train, quantize (Float16/Int8), and deploy latent world models + MPC planners (and ONNX export) with `@ignitionai/jepa`. | `skills/ignition-jepa/` |
 
 Start at **ignition-quickstart**. Copy any other skill folder you need.
 
@@ -24,7 +25,7 @@ Start at **ignition-quickstart**. Copy any other skill folder you need.
 
 - Location: `skills/ignition-<name>/SKILL.md`.
 - Frontmatter: `name` equals the folder name; `description` says what the skill does and when to use it (max 1024 characters). Body in English, max 500 lines; extra detail in `references/`.
-- API: `@ignitionai/*` **0.1.0** only. Cite each signature as `file:line`.
+- API: `@ignitionai/*` **0.2.0** only. Cite each signature as `file:line`.
 - Runnable example: `skills/ignition-<name>/examples/*.ts` plus matching `*.test.ts`, executed by the root Vitest config with `@ignitionai/*` aliases. Tests call the real framework (no mocks) and stay under 60 s CPU.
 - Declare budget and seeds (at least three) before running. Paste raw results, including failures. Never weaken an existing test.
 

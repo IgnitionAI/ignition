@@ -1,39 +1,83 @@
 #!/bin/bash
 set -e
 
-echo "🔨 Building all packages..."
-pnpm -r run build
+DRY_RUN=""
+PUBLISH_FLAGS="--access public --no-git-checks"
+
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run)
+      DRY_RUN="1"
+      PUBLISH_FLAGS="$PUBLISH_FLAGS --dry-run"
+      ;;
+    *)
+      echo "Unknown option: $arg" >&2
+      echo "Usage: $0 [--dry-run]" >&2
+      exit 1
+      ;;
+  esac
+done
+
+echo "🔨 Building publishable packages..."
+pnpm --filter @ignitionai/core \
+  --filter @ignitionai/jepa \
+  --filter @ignitionai/storage \
+  --filter @ignitionai/environments \
+  --filter @ignitionai/backend-tfjs \
+  --filter @ignitionai/backend-onnx \
+  --filter ignitionai \
+  run build
+
+if [ -z "$DRY_RUN" ]; then
+  echo ""
+  echo "🧪 Running tests..."
+  pnpm --filter @ignitionai/core \
+    --filter @ignitionai/jepa \
+    --filter @ignitionai/storage \
+    --filter @ignitionai/environments \
+    --filter @ignitionai/backend-tfjs \
+    --filter @ignitionai/backend-onnx \
+    --filter ignitionai \
+    run test
+fi
 
 echo ""
-echo "🧪 Running all tests..."
-pnpm -r run test
-
+if [ -n "$DRY_RUN" ]; then
+  echo "📦 Dry-run publishing packages in topological dependency order..."
+else
+  echo "📦 Publishing packages in topological dependency order..."
+fi
 echo ""
-echo "📦 Publishing packages in dependency order..."
-echo ""
 
-# Order matters: core first (no deps), then packages that depend on core, then umbrella
-pnpm --filter @ignitionai/core publish --access public --no-git-checks
+# Order matters: core first (no deps), then jepa (depends on core), then backends/storage/envs, then umbrella
+pnpm --filter @ignitionai/core publish $PUBLISH_FLAGS
 echo "  ✅ @ignitionai/core"
 
-pnpm --filter @ignitionai/storage publish --access public --no-git-checks
+pnpm --filter @ignitionai/jepa publish $PUBLISH_FLAGS
+echo "  ✅ @ignitionai/jepa"
+
+pnpm --filter @ignitionai/storage publish $PUBLISH_FLAGS
 echo "  ✅ @ignitionai/storage"
 
-pnpm --filter @ignitionai/environments publish --access public --no-git-checks
+pnpm --filter @ignitionai/environments publish $PUBLISH_FLAGS
 echo "  ✅ @ignitionai/environments"
 
-pnpm --filter @ignitionai/backend-tfjs publish --access public --no-git-checks
+pnpm --filter @ignitionai/backend-tfjs publish $PUBLISH_FLAGS
 echo "  ✅ @ignitionai/backend-tfjs"
 
-pnpm --filter @ignitionai/backend-onnx publish --access public --no-git-checks
+pnpm --filter @ignitionai/backend-onnx publish $PUBLISH_FLAGS
 echo "  ✅ @ignitionai/backend-onnx"
 
 # Umbrella — depends on all of the above
-pnpm --filter ignitionai publish --access public --no-git-checks
+pnpm --filter ignitionai publish $PUBLISH_FLAGS
 echo "  ✅ ignitionai"
 
 echo ""
-echo "🎉 All packages published!"
-echo ""
-echo "Users can now run:"
-echo "  npm install ignitionai"
+if [ -n "$DRY_RUN" ]; then
+  echo "🎉 Dry-run complete! No packages were published."
+else
+  echo "🎉 All packages published!"
+  echo ""
+  echo "Users can now run:"
+  echo "  npm install ignitionai"
+fi

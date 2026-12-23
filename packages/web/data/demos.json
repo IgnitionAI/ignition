@@ -1,5 +1,16 @@
 [
   {
+    "slug": "drone-jepa",
+    "title": "Drone 3D — Ignition JEPA",
+    "description": "6-DoF 3D quadcopter controlled by a Float16 JEPA world model (0 KB TF.js). Teleport 3D targets, spawn storm hazards or an intruder drone, and tune safety live with zero retraining.",
+    "tech": "R3F · JEPA Float16",
+    "algos": "JEPA · TD-MPC · DeepSets",
+    "accent": "#34d399",
+    "pkg": "demo-drone-jepa",
+    "dir": "packages/demo-drone-jepa",
+    "featured": true
+  },
+  {
     "slug": "autonomous-city",
     "title": "Autonomous City (JEPA)",
     "description": "Ride as a passenger in a 3D XPeng-style autonomous EV powered by a frozen Ignition JEPA world model (DeepSets, 26 KB Float16, zero TF.js runtime): downtown, 90 km/h ring road, school zone, live hazards, and Auto-Park.",

@@ -1,9 +1,16 @@
 {
   "name": "ignitionai",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Train RL agents in the browser. The ML-Agents of JavaScript.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.js"
+    }
+  },
   "files": ["dist", "LICENSE"],
   "scripts": {
     "build": "tsc"

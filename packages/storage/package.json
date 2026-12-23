@@ -1,6 +1,6 @@
 {
   "name": "@ignitionai/storage",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Model storage providers for IgnitionAI (Hugging Face Hub, S3, GCS, local)",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -9,6 +9,11 @@
     "LICENSE"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/IgnitionAI/ignition"
+  },
+  "homepage": "https://github.com/IgnitionAI/ignition#readme",
   "publishConfig": {
     "access": "public"
   },
