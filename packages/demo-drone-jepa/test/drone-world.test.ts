@@ -16,7 +16,7 @@ describe('DroneWorld 6-DoF physics & mission simulation', () => {
     const a = new DroneWorld({ seed: 7, stormEnabled: true, intruderEnabled: true, windEnabled: true });
     const b = new DroneWorld({ seed: 7, stormEnabled: true, intruderEnabled: true, windEnabled: true });
 
-    const seq: DroneActionIndex[] = [1, 4, 5, 7, 0, 2, 3, 6, 8, 1, 5, 4];
+    const seq: DroneActionIndex[] = [1, 4, 5, 7, 0, 2, 3, 6, 8, 9, 10, 4];
     for (const act of seq) {
       a.step(act);
       b.step(act);
@@ -28,7 +28,7 @@ describe('DroneWorld 6-DoF physics & mission simulation', () => {
   it('executes 6-DoF thrust in all 3D axes with banking pitch/roll and stays within arena bounds', () => {
     const world = new DroneWorld({ startPos: { x: 0, y: 5, z: 0 }, tourActive: false });
 
-    // Forward (+Z) accelerates +vz and tilts pitch forward
+    // North (+Z) accelerates +vz and tilts pitch forward
     for (let i = 0; i < 6; i++) world.step(1);
     expect(world.drone.z).toBeGreaterThan(1.0);
     expect(world.drone.vz).toBeGreaterThan(2.0);
@@ -36,7 +36,7 @@ describe('DroneWorld 6-DoF physics & mission simulation', () => {
 
     // Climb (+Y) increases altitude and motor thrust
     const yBefore = world.drone.y;
-    for (let i = 0; i < 6; i++) world.step(5);
+    for (let i = 0; i < 6; i++) world.step(9);
     expect(world.drone.y).toBeGreaterThan(yBefore + 1.0);
 
     // Hover (0) damps velocity smoothly
@@ -46,13 +46,13 @@ describe('DroneWorld 6-DoF physics & mission simulation', () => {
     expect(speedAfterHover).toBeLessThan(speedBeforeHover * 0.2);
 
     // Arena clamping prevents escaping bounds
-    for (let i = 0; i < 80; i++) world.step(5);
+    for (let i = 0; i < 80; i++) world.step(9);
     expect(world.drone.y).toBeLessThanOrEqual(ARENA_MAX_Y);
-    for (let i = 0; i < 120; i++) world.step(6);
+    for (let i = 0; i < 120; i++) world.step(10);
     expect(world.drone.y).toBeGreaterThanOrEqual(ARENA_MIN_Y);
-    for (let i = 0; i < 120; i++) world.step(4);
+    for (let i = 0; i < 120; i++) world.step(3);
     expect(world.drone.x).toBeLessThanOrEqual(ARENA_HALF_X);
-    for (let i = 0; i < 120; i++) world.step(2);
+    for (let i = 0; i < 120; i++) world.step(5);
     expect(world.drone.z).toBeGreaterThanOrEqual(-ARENA_HALF_Z);
   });
 

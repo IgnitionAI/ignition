@@ -8,7 +8,7 @@ import type { Locale } from '@/lib/locales'
 
 export default function Header({ t, locale }: { t: typeof NavMessages; locale: Locale }) {
   return (
-    <header className="absolute w-full z-30">
+    <header className="absolute w-full z-30 pt-[env(safe-area-inset-top)]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between h-16 md:h-20">
 

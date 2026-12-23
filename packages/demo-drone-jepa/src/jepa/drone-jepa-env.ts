@@ -10,10 +10,13 @@ import {
   DRONE_ACTION_REPEAT,
   DRONE_DT,
   DRONE_NUM_ACTIONS,
+  DRONE_POIS,
   DRONE_RADIUS,
   DroneWorld,
+  HORIZ_ACCEL,
   MAX_HORIZ_SPEED,
   MAX_VERT_SPEED,
+  VERT_ACCEL,
   WAYPOINT_CAPTURE_RADIUS,
   type DroneActionIndex,
   type DroneHazard,
@@ -22,10 +25,11 @@ import {
   type WindState,
 } from '../sim/drone-world.js';
 
-export const DRONE_OBS_DIM = 22;
+export const DRONE_OBS_DIM = 24;
+export const DRONE_EGO_DIM = 12;
 export const DRONE_MAX_HAZARDS = 3;
 export const DRONE_HAZARD_ENTITY_DIM = 4;
-export const DRONE_PLANNING_HORIZON_SEC = 0.6;
+export const DRONE_PLANNING_HORIZON_SEC = 1.0;
 
 export interface DroneWorldLike {
   drone: DroneState;
@@ -38,8 +42,12 @@ export type DroneTrainingScenario =
   | 'open_3d'
   | 'storm_corridor'
   | 'double_storm'
+  | 'poi_tour_storms'
   | 'intruder_patrol'
-  | 'wind_storm';
+  | 'all_hazards'
+  | 'wind_storm'
+  | 'vertical_3d'
+  | 'hover_hold';
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
@@ -54,14 +62,12 @@ function createRng(seed: number): () => number {
 }
 
 /**
- * Encodes a DroneWorld or DroneWorldSnapshot into the 22D structured observation vector:
- * - ego_target [0, 10] (continuous):
- *   [dirX, dirY, dirZ, distNorm, vxNorm, vyNorm, vzNorm, closingSpeedNorm, windXNorm, windZNorm]
- *   Direction vector & distance never saturate across the full 36x36x12m arena, and
- *   closingSpeedNorm exposes instantaneous 3D target progress directly from state s_{t+1}.
- * - hazards [10, 12] (entity_set: maxEntities=3, entityDim=4):
+ * Encodes a DroneWorld or DroneWorldSnapshot into the 24D structured observation vector:
+ * - ego_target [0, 12] (continuous):
+ *   [dirX, dirY, dirZ, distNorm, vxNorm, vyNorm, vzNorm, closingSpeedNorm, windXNorm, windZNorm, yNorm, wallProx]
+ * - hazards [12, 12] (entity_set: maxEntities=3, entityDim=4):
  *   Nearest 3 active 3D hazard spheres: [relHx, relHy, relHz, dangerProx]
- *   where dangerProx = 0 when absent, ramping smoothly from 0.08 (10m clear) to 1.0 (contact/inside).
+ *   where dangerProx = 0 when absent, ramping smoothly from 0.05 (7.5m clear) to 1.0 (contact/inside).
  */
 export function encodeDroneObservation(world: DroneWorldLike): number[] {
   const obs = new Array<number>(DRONE_OBS_DIM).fill(0);
@@ -79,7 +85,16 @@ export function encodeDroneObservation(world: DroneWorldLike): number[] {
   const unitDenom = dist > 1e-4 ? dist : 1.0;
   const closingSpeed = (drone.vx * dx + drone.vy * dy + drone.vz * dz) / unitDenom;
 
-  // Group 0: ego_target [0, 10]
+  const minWallDist = Math.min(
+    ARENA_HALF_X - Math.abs(drone.x),
+    ARENA_HALF_Z - Math.abs(drone.z),
+    drone.y - ARENA_MIN_Y,
+    ARENA_MAX_Y - drone.y,
+  );
+  const wallProx = clamp(1 - minWallDist / 4.0, 0, 1);
+  const yNorm = clamp((drone.y - 6.3) / 5.7, -1, 1);
+
+  // Group 0: ego_target [0, 12]
   obs[0] = clamp(dirX, -1, 1);
   obs[1] = clamp(dirY, -1, 1);
   obs[2] = clamp(dirZ, -1, 1);
@@ -90,8 +105,10 @@ export function encodeDroneObservation(world: DroneWorldLike): number[] {
   obs[7] = clamp(closingSpeed / MAX_HORIZ_SPEED, -1, 1);
   obs[8] = clamp((wind.enabled ? wind.x : 0) / 4.0, -1, 1);
   obs[9] = clamp((wind.enabled ? wind.z : 0) / 4.0, -1, 1);
+  obs[10] = yNorm;
+  obs[11] = wallProx;
 
-  // Group 1: hazards [10, 12] (nearest 3 active 3D hazards for DeepSets permutation-invariant encoder)
+  // Group 1: hazards [12, 12] (nearest 3 active 3D hazards within 7.5m for DeepSets encoder)
   const candidates: Array<{
     clearance: number;
     hx: number;
@@ -107,10 +124,10 @@ export function encodeDroneObservation(world: DroneWorldLike): number[] {
     const hz = h.z - drone.z;
     const centerDist = Math.hypot(hx, hy, hz);
     const clearance = centerDist - h.radius - DRONE_RADIUS;
-    if (clearance > 16.0) continue;
+    if (clearance > 7.5) continue;
 
-    // 1.0 at/inside boundary, smoothly decaying over 9m; 0.08 floor while active inside sensor range
-    const dangerProx = clamp(1 - Math.max(0, clearance) / 9.0, 0.08, 1.0);
+    // 1.0 at/inside boundary, smoothly decaying over 7.5m; 0.05 floor while inside sensor range
+    const dangerProx = clamp(1 - Math.max(0, clearance) / 7.5, 0.05, 1.0);
     candidates.push({ clearance, hx, hy, hz, dangerProx });
   }
 
@@ -119,7 +136,7 @@ export function encodeDroneObservation(world: DroneWorldLike): number[] {
   for (let i = 0; i < DRONE_MAX_HAZARDS; i++) {
     const c = candidates[i];
     if (!c) break;
-    const base = 10 + i * DRONE_HAZARD_ENTITY_DIM;
+    const base = DRONE_EGO_DIM + i * DRONE_HAZARD_ENTITY_DIM;
     obs[base] = clamp(c.hx / 14.0, -1, 1);
     obs[base + 1] = clamp(c.hy / 10.0, -1, 1);
     obs[base + 2] = clamp(c.hz / 14.0, -1, 1);
@@ -130,23 +147,24 @@ export function encodeDroneObservation(world: DroneWorldLike): number[] {
 }
 
 /**
- * Builds the 22D latent goal observation:
- * Zero distance to target, positive closing / settled arrival, zero hazard proximity.
+ * Builds the 24D latent goal observation:
+ * Zero distance to target, settled zero velocity, zero wall proximity, zero hazard proximity.
  */
 export function buildDroneGoalObservation(world: DroneWorldLike): number[] {
   const goal = new Array<number>(DRONE_OBS_DIM).fill(0);
   goal[8] = clamp((world.wind.enabled ? world.wind.x : 0) / 4.0, -1, 1);
   goal[9] = clamp((world.wind.enabled ? world.wind.z : 0) / 4.0, -1, 1);
+  goal[10] = clamp((world.target.y - 6.3) / 5.7, -1, 1);
   return goal;
 }
 
 /**
  * Reference 3D flight controller used ONLY during offline JEPA trajectory collection
- * so the replay buffer spans both direct flights and safe 3D hazard detours.
+ * so the replay buffer spans smooth compass navigation, hovering, and clean 3D detours.
  */
 export function referenceDronePolicy(
   world: DroneWorldLike,
-  avoidanceWeight = 1.6,
+  avoidanceWeight = 1.8,
 ): DroneActionIndex {
   const { drone, target, hazards, wind } = world;
 
@@ -155,18 +173,18 @@ export function referenceDronePolicy(
   let desZ = target.z - drone.z;
   const dist = Math.hypot(desX, desY, desZ);
 
-  if (dist < 0.7 && Math.hypot(drone.vx, drone.vy, drone.vz) < 1.2) {
+  if (dist < 0.75 && Math.hypot(drone.vx, drone.vy, drone.vz) < 1.25) {
     return 0;
   }
 
   if (dist > 1e-4) {
-    const speedScale = Math.min(1.0, dist / 2.6);
-    desX = (desX / dist) * 6.8 * speedScale;
-    desY = (desY / dist) * 4.5 * speedScale;
-    desZ = (desZ / dist) * 6.8 * speedScale;
+    const speedScale = Math.min(1.0, dist / 1.6);
+    desX = (desX / dist) * 7.4 * speedScale;
+    desY = (desY / dist) * 4.8 * speedScale;
+    desZ = (desZ / dist) * 7.4 * speedScale;
   }
 
-  // Repulsive + tangential 3D detour around active hazards when avoidanceWeight > 0
+  // Smooth 3D tangential + radial detour around active hazards when avoidanceWeight > 0
   if (avoidanceWeight > 0) {
     for (const h of hazards) {
       if (!h.active) continue;
@@ -175,39 +193,51 @@ export function referenceDronePolicy(
       const rz = drone.z - h.z;
       const centerDist = Math.hypot(rx, ry, rz);
       const clearance = centerDist - h.radius - DRONE_RADIUS;
-      const margin = 3.6 * Math.max(0.5, avoidanceWeight * 0.65);
+      const margin = 4.4 * Math.max(0.55, avoidanceWeight * 0.6);
 
       if (clearance < margin && centerDist > 1e-4) {
-        const strength = ((margin - clearance) / margin) * 10.5 * avoidanceWeight;
+        const ratio = (margin - clearance) / margin;
+        const strength = (ratio * 1.1 + ratio * ratio * 0.8) * 10.0 * avoidanceWeight;
         const nx = rx / centerDist;
         const ny = ry / centerDist;
         const nz = rz / centerDist;
 
-        const swirlX = -nz * 0.6;
-        const swirlZ = nx * 0.6;
-        const liftY = drone.y < ARENA_MAX_Y - 2.6 ? 0.5 : -0.35;
+        // Deterministic tangent swirl perpendicular to the line-of-sight
+        const tLen = Math.hypot(-nz, nx) || 1.0;
+        const swirlX = (-nz / tLen) * 0.72;
+        const swirlZ = (nx / tLen) * 0.72;
+        const liftY = drone.y < ARENA_MAX_Y - 2.8 ? 0.52 : -0.4;
 
-        desX += (nx + swirlX) * strength;
-        desY += (ny + liftY) * strength * 0.85;
-        desZ += (nz + swirlZ) * strength;
+        desX += (nx * 1.05 + swirlX) * strength;
+        desY += (ny + liftY) * strength * 0.7;
+        desZ += (nz * 1.05 + swirlZ) * strength;
       }
     }
   }
 
+  // Gentle soft arena-margin push away from walls/floor/ceiling
+  const wallMargin = 2.6;
+  if (drone.x > ARENA_HALF_X - wallMargin) desX -= (drone.x - (ARENA_HALF_X - wallMargin)) * 3.0;
+  if (drone.x < -ARENA_HALF_X + wallMargin) desX -= (drone.x + (ARENA_HALF_X - wallMargin)) * 3.0;
+  if (drone.z > ARENA_HALF_Z - wallMargin) desZ -= (drone.z - (ARENA_HALF_Z - wallMargin)) * 3.0;
+  if (drone.z < -ARENA_HALF_Z + wallMargin) desZ -= (drone.z + (ARENA_HALF_Z - wallMargin)) * 3.0;
+  if (drone.y < ARENA_MIN_Y + 1.0) desY += (ARENA_MIN_Y + 1.0 - drone.y) * 3.0;
+  if (drone.y > ARENA_MAX_Y - 1.0) desY -= (drone.y - (ARENA_MAX_Y - 1.0)) * 3.0;
+
   const wx = wind.enabled ? wind.x : 0;
   const wz = wind.enabled ? wind.z : 0;
-  const reqAx = (desX - drone.vx) * 2.4 - wx;
-  const reqAy = (desY - drone.vy) * 2.6;
-  const reqAz = (desZ - drone.vz) * 2.4 - wz;
+  const reqAx = (desX - drone.vx) * 2.5 - wx;
+  const reqAy = (desY - drone.vy) * 2.8;
+  const reqAz = (desZ - drone.vz) * 2.5 - wz;
 
   let bestAction: DroneActionIndex = 0;
   let bestScore = Infinity;
 
   for (let a = 0; a < DRONE_NUM_ACTIONS; a++) {
     const dir = ACTION_THRUST_DIRS[a];
-    const ax = dir.x * 11.5;
-    const ay = dir.y * 9.5;
-    const az = dir.z * 11.5;
+    const ax = dir.x * HORIZ_ACCEL;
+    const ay = dir.y * VERT_ACCEL;
+    const az = dir.z * HORIZ_ACCEL;
     const err =
       (ax - reqAx) * (ax - reqAx) +
       (ay - reqAy) * (ay - reqAy) * 1.15 +
@@ -227,12 +257,11 @@ export interface DroneJepaEnvOptions {
 }
 
 /**
- * Ignition TrainingEnv wrapping DroneWorld with a declarative 22D structured WorldSpec
- * (10D ego_target continuous vector + 3x4D hazards DeepSets entity_set).
+ * Ignition TrainingEnv wrapping DroneWorld with a declarative 24D structured WorldSpec
+ * (12D ego_target continuous vector + 3x4D hazards DeepSets entity_set).
  *
- * Task reward (costHead) tracks 3D target closing speed & proximity, while hazard
- * termination (hazardHead) strictly flags storm/intruder/bounds violations — cleanly
- * decoupling task efficiency from runtime safety tuning via `hazardWeight`.
+ * Task reward (costHead) tracks 3D target closing speed, proximity & calm hovering, while
+ * hazard termination (hazardHead) strictly flags storm/intruder/bounds violations.
  */
 export class DroneJepaEnv implements TrainingEnv {
   readonly actions: string[] = [...DRONE_ACTION_NAMES];
@@ -245,12 +274,12 @@ export class DroneJepaEnv implements TrainingEnv {
   private lastReward = 0;
   private isTerminatedFlag = false;
   private isTruncatedFlag = false;
-  private prevDist = 0;
   private scenarioCounter = 0;
+  private activeScenario: DroneTrainingScenario = 'open_3d';
 
   constructor(options: DroneJepaEnvOptions = {}) {
     this.world = new DroneWorld({ tourActive: false, seed: options.seed ?? 42 });
-    this.maxEpisodeSteps = options.maxEpisodeSteps ?? 85;
+    this.maxEpisodeSteps = options.maxEpisodeSteps ?? 75;
     this.rng = createRng(options.seed ?? 42);
 
     this.worldSpec = {
@@ -259,17 +288,17 @@ export class DroneJepaEnv implements TrainingEnv {
       planningHorizonSec: DRONE_PLANNING_HORIZON_SEC,
       actionSpace: { type: 'discrete', n: DRONE_NUM_ACTIONS },
       stochasticity: 'low',
-      inferenceBudgetMs: 4,
+      inferenceBudgetMs: 12,
       observations: [
         {
           name: 'ego_target',
-          slice: [0, 10],
+          slice: [0, DRONE_EGO_DIM],
           kind: 'continuous',
           bounds: [-1, 1],
         },
         {
           name: 'hazards',
-          slice: [10, 12],
+          slice: [DRONE_EGO_DIM, DRONE_MAX_HAZARDS * DRONE_HAZARD_ENTITY_DIM],
           kind: 'entity_set',
           entityDim: DRONE_HAZARD_ENTITY_DIM,
           maxEntities: DRONE_MAX_HAZARDS,
@@ -299,8 +328,8 @@ export class DroneJepaEnv implements TrainingEnv {
     if (this.world.getMinHazardClearance() <= 0.45) return true;
     const { x, y, z } = this.world.drone;
     if (
-      Math.abs(x) >= ARENA_HALF_X - 0.2 ||
-      Math.abs(z) >= ARENA_HALF_Z - 0.2 ||
+      Math.abs(x) >= ARENA_HALF_X - 0.25 ||
+      Math.abs(z) >= ARENA_HALF_Z - 0.25 ||
       y <= ARENA_MIN_Y + 0.05 ||
       y >= ARENA_MAX_Y - 0.05
     ) {
@@ -319,35 +348,41 @@ export class DroneJepaEnv implements TrainingEnv {
     const dy = target.y - drone.y;
     const dz = target.z - drone.z;
     const currDist = Math.hypot(dx, dy, dz);
-    const progress = this.prevDist - currDist;
-    this.prevDist = currDist;
 
     const unitDenom = currDist > 1e-4 ? currDist : 1.0;
     const closingSpeed = (drone.vx * dx + drone.vy * dy + drone.vz * dz) / unitDenom;
     const closingNorm = clamp(closingSpeed / MAX_HORIZ_SPEED, -1, 1);
     const distNorm = clamp(currDist / 36.0, 0, 1);
-    const speedNormSq =
-      (drone.vx * drone.vx + drone.vy * drone.vy + drone.vz * drone.vz) /
-      (MAX_HORIZ_SPEED * MAX_HORIZ_SPEED);
+    const speedSq = drone.vx * drone.vx + drone.vy * drone.vy + drone.vz * drone.vz;
+    const speedNormSq = speedSq / (MAX_HORIZ_SPEED * MAX_HORIZ_SPEED);
 
     const inHazard = res.inHazard || this.hazardFlag();
     if (inHazard) {
-      // Negative terminal reward flags hazardHead (terminated && reward < 0 -> 1.0)
-      // and zeroes future value in valueHead, without injecting a large spike into costHead
-      // (which receives 25% oversampled hazard transitions).
-      this.lastReward = -0.15;
+      this.lastReward = -0.2;
       this.isTerminatedFlag = true;
       this.isTruncatedFlag = false;
       return;
     }
 
-    // Pure, state-predictable task reward: high when closing rapidly & near target
-    let reward = closingNorm * 2.8 - distNorm * 1.4 - 0.04 * speedNormSq;
+    // Pure, state-predictable task reward: strong closing speed & proximity along all 3 axes (X, Y, Z)
+    let reward = closingNorm * 3.2 - distNorm * 1.8 - 0.02 * speedNormSq;
+
+    if (currDist < 0.85 && Math.sqrt(speedSq) < 1.2) {
+      reward += 0.6;
+    }
 
     if (currDist < WAYPOINT_CAPTURE_RADIUS) {
-      reward += 2.2;
-      this.sampleRandomTargetAwayFromHazards();
-      this.prevDist = this.world.getDistToTarget();
+      reward += 1.6;
+      if (this.activeScenario !== 'hover_hold') {
+        if (
+          this.activeScenario === 'poi_tour_storms' ||
+          (this.activeScenario === 'all_hazards' && this.world.target.poiId !== null)
+        ) {
+          this.advanceNextPoi();
+        } else {
+          this.sampleRandomTargetAwayFromHazards();
+        }
+      }
     }
 
     this.lastReward = reward;
@@ -375,13 +410,133 @@ export class DroneJepaEnv implements TrainingEnv {
     const scenarios: DroneTrainingScenario[] = [
       'open_3d',
       'storm_corridor',
-      'storm_corridor',
+      'poi_tour_storms',
+      'vertical_3d',
+      'all_hazards',
       'double_storm',
       'intruder_patrol',
-      'wind_storm',
+      'all_hazards',
+      'vertical_3d',
+      'hover_hold',
     ];
-    const activeScenario = scenario ?? scenarios[this.scenarioCounter % scenarios.length];
+    this.activeScenario = scenario ?? scenarios[this.scenarioCounter % scenarios.length];
     this.scenarioCounter += 1;
+
+    if (this.activeScenario === 'all_hazards') {
+      const usePoi = this.rng() < 0.55;
+      if (usePoi) {
+        const startPoi = DRONE_POIS[Math.floor(this.rng() * DRONE_POIS.length)];
+        const nextIdx = (DRONE_POIS.indexOf(startPoi) + 1) % DRONE_POIS.length;
+        const targetPoi = DRONE_POIS[nextIdx];
+        this.world.reset({
+          startPos: {
+            x: startPoi.x + (this.rng() - 0.5) * 2.4,
+            y: clamp(startPoi.y + (this.rng() - 0.5) * 1.8, 1.8, 9.8),
+            z: startPoi.z + (this.rng() - 0.5) * 2.4,
+          },
+          tourActive: false,
+          stormEnabled: true,
+          intruderEnabled: true,
+          windEnabled: true,
+          seed: Math.floor(this.rng() * 10000),
+        });
+        this.world.setTarget(targetPoi.x, targetPoi.y, targetPoi.z, targetPoi.label);
+        this.world.target.poiId = targetPoi.id;
+      } else {
+        const sx = (this.rng() * 2 - 1) * 13.0;
+        const sy = 1.8 + this.rng() * 8.4;
+        const sz = (this.rng() * 2 - 1) * 13.0;
+        let tx = (this.rng() * 2 - 1) * 13.0;
+        let ty = 1.8 + this.rng() * 8.4;
+        let tz = (this.rng() * 2 - 1) * 13.0;
+        for (let tries = 0; tries < 12; tries++) {
+          if (dist3D(sx, sy, sz, tx, ty, tz) >= 10.0) break;
+          tx = (this.rng() * 2 - 1) * 13.0;
+          ty = 1.8 + this.rng() * 8.4;
+          tz = (this.rng() * 2 - 1) * 13.0;
+        }
+        this.world.reset({
+          startPos: { x: sx, y: sy, z: sz },
+          tourActive: false,
+          stormEnabled: true,
+          intruderEnabled: true,
+          windEnabled: true,
+          seed: Math.floor(this.rng() * 10000),
+        });
+        this.world.setTarget(tx, ty, tz, 'All Hazards WP');
+      }
+      if (this.rng() < 0.5) {
+        this.world.setCustomWind(
+          (this.rng() * 2 - 1) * 3.8,
+          (this.rng() * 2 - 1) * 3.8,
+        );
+      }
+      this.finishReset();
+      return;
+    }
+
+    if (this.activeScenario === 'vertical_3d') {
+      const baseX = (this.rng() * 2 - 1) * 11.0;
+      const baseZ = (this.rng() * 2 - 1) * 11.0;
+      const startY = 1.6 + this.rng() * 8.8;
+      const deltaSign = startY > 6.5 ? -1 : startY < 5.0 ? 1 : this.rng() > 0.5 ? 1 : -1;
+      const ty = clamp(startY + deltaSign * (3.0 + this.rng() * 4.8), 1.6, 10.6);
+      this.world.reset({
+        startPos: {
+          x: baseX + (this.rng() - 0.5) * 2.5,
+          y: startY,
+          z: baseZ + (this.rng() - 0.5) * 2.5,
+        },
+        tourActive: false,
+        stormEnabled: false,
+        windEnabled: this.rng() < 0.25,
+        seed: Math.floor(this.rng() * 10000),
+      });
+      this.world.setTarget(baseX, ty, baseZ, 'Vertical WP');
+      this.finishReset();
+      return;
+    }
+
+    if (this.activeScenario === 'poi_tour_storms') {
+      const startPoi = DRONE_POIS[Math.floor(this.rng() * DRONE_POIS.length)];
+      const nextIdx = (DRONE_POIS.indexOf(startPoi) + 1) % DRONE_POIS.length;
+      const targetPoi = DRONE_POIS[nextIdx];
+      this.world.reset({
+        startPos: {
+          x: startPoi.x + (this.rng() - 0.5) * 2.0,
+          y: clamp(startPoi.y + (this.rng() - 0.5) * 1.5, 1.8, 9.5),
+          z: startPoi.z + (this.rng() - 0.5) * 2.0,
+        },
+        tourActive: false,
+        stormEnabled: true,
+        intruderEnabled: this.rng() < 0.45,
+        windEnabled: this.rng() < 0.4,
+        seed: Math.floor(this.rng() * 10000),
+      });
+      this.world.setTarget(targetPoi.x, targetPoi.y, targetPoi.z, targetPoi.label);
+      this.finishReset();
+      return;
+    }
+
+    if (this.activeScenario === 'hover_hold') {
+      const tx = (this.rng() * 2 - 1) * 11.0;
+      const ty = 2.2 + this.rng() * 7.6;
+      const tz = (this.rng() * 2 - 1) * 11.0;
+      this.world.reset({
+        startPos: {
+          x: tx + (this.rng() - 0.5) * 3.8,
+          y: clamp(ty + (this.rng() - 0.5) * 2.2, 1.6, 10.2),
+          z: tz + (this.rng() - 0.5) * 3.8,
+        },
+        tourActive: false,
+        stormEnabled: this.rng() < 0.35,
+        windEnabled: this.rng() < 0.35,
+        seed: Math.floor(this.rng() * 10000),
+      });
+      this.world.setTarget(tx, ty, tz, 'Hover WP');
+      this.finishReset();
+      return;
+    }
 
     const startX = (this.rng() * 2 - 1) * 13.0;
     const startY = 1.8 + this.rng() * 8.4;
@@ -393,7 +548,6 @@ export class DroneJepaEnv implements TrainingEnv {
       seed: Math.floor(this.rng() * 10000),
     });
 
-    // Pick target across the full 3D arena (at least 9m away)
     let tx = (this.rng() * 2 - 1) * 13.5;
     let ty = 1.8 + this.rng() * 8.5;
     let tz = (this.rng() * 2 - 1) * 13.5;
@@ -405,7 +559,7 @@ export class DroneJepaEnv implements TrainingEnv {
     }
     this.world.setTarget(tx, ty, tz, 'Training WP');
 
-    if (activeScenario === 'storm_corridor' || activeScenario === 'wind_storm') {
+    if (this.activeScenario === 'storm_corridor' || this.activeScenario === 'wind_storm') {
       const frac = 0.35 + this.rng() * 0.3;
       const sx = clamp(startX + (tx - startX) * frac + (this.rng() - 0.5) * 1.2, -11, 11);
       const sy = clamp(startY + (ty - startY) * frac + (this.rng() - 0.5) * 0.8, 2.6, 8.8);
@@ -418,14 +572,14 @@ export class DroneJepaEnv implements TrainingEnv {
       this.world.hazards[0].active = true;
       this.world.hazards[1].active = false;
       this.world.hazards[2].active = false;
-    } else if (activeScenario === 'double_storm') {
+    } else if (this.activeScenario === 'double_storm') {
       const sx = clamp((startX + tx) * 0.5, -10, 10);
       const sy = clamp((startY + ty) * 0.5, 2.8, 8.8);
       const sz = clamp((startZ + tz) * 0.5, -10, 10);
       this.world.hazards[0].x = sx;
       this.world.hazards[0].y = sy;
       this.world.hazards[0].z = sz;
-      this.world.hazards[0].radius = 3.1;
+      this.world.hazards[0].radius = 3.2;
       this.world.hazards[0].active = true;
       this.world.hazards[1].x = clamp(sx + (this.rng() > 0.5 ? 5.2 : -5.2), -11, 11);
       this.world.hazards[1].y = clamp(sy + (this.rng() - 0.5) * 2.2, 2.6, 8.8);
@@ -433,18 +587,22 @@ export class DroneJepaEnv implements TrainingEnv {
       this.world.hazards[1].radius = 2.6;
       this.world.hazards[1].active = true;
       this.world.hazards[2].active = false;
-    } else if (activeScenario === 'intruder_patrol') {
-      this.world.hazards[0].active = this.rng() > 0.5;
-      this.world.hazards[1].active = false;
+    } else if (this.activeScenario === 'intruder_patrol') {
+      this.world.hazards[0].active = this.rng() > 0.4;
+      this.world.hazards[1].active = this.rng() > 0.6;
       this.world.hazards[2].active = true;
     }
 
-    if (activeScenario === 'wind_storm' || this.rng() < 0.3) {
+    if (this.activeScenario === 'wind_storm' || this.rng() < 0.35) {
       const wx = (this.rng() * 2 - 1) * 3.5;
       const wz = (this.rng() * 2 - 1) * 3.5;
       this.world.setCustomWind(wx, wz);
     }
 
+    this.finishReset();
+  }
+
+  private finishReset(): void {
     // Ensure start & target begin safely outside any active hazard sphere
     for (const h of this.world.hazards) {
       if (!h.active) continue;
@@ -466,7 +624,14 @@ export class DroneJepaEnv implements TrainingEnv {
     this.lastReward = 0;
     this.isTerminatedFlag = false;
     this.isTruncatedFlag = false;
-    this.prevDist = this.world.getDistToTarget();
+  }
+
+  private advanceNextPoi(): void {
+    const currentIdx = this.world.target.poiId
+      ? DRONE_POIS.findIndex((p) => p.id === this.world.target.poiId)
+      : Math.floor(this.rng() * DRONE_POIS.length);
+    const nextPoi = DRONE_POIS[(currentIdx + 1) % DRONE_POIS.length];
+    this.world.setTarget(nextPoi.x, nextPoi.y, nextPoi.z, nextPoi.label);
   }
 
   private sampleRandomTargetAwayFromHazards(): void {

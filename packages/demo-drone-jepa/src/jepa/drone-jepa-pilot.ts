@@ -30,16 +30,16 @@ export interface DroneProfileParams {
 
 export const DRONE_PROFILES: Record<DroneFlightProfile, DroneProfileParams> = {
   prudent: {
-    hazardWeight: 28,
-    goalWeight: 0.5,
-    valueWeight: 0.75,
-    policyPriorWeight: 0.9,
+    hazardWeight: 20,
+    goalWeight: 0.55,
+    valueWeight: 0.25,
+    policyPriorWeight: 0.65,
   },
   express: {
     hazardWeight: 2,
-    goalWeight: 0.7,
-    valueWeight: 0.85,
-    policyPriorWeight: 1.0,
+    goalWeight: 0.65,
+    valueWeight: 0.28,
+    policyPriorWeight: 0.75,
   },
 };
 
@@ -94,6 +94,9 @@ export interface DroneJepaPilot {
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
 }
+
+const INTERNAL_SWITCH_PENALTY = 0.008;
+const FIRST_STEP_SWITCH_PENALTY = 0.014;
 
 /**
  * Pure 3D kinematic rollout for rendering candidate MPC trajectories in Three.js.
@@ -156,7 +159,7 @@ function rolloutLatentPolicySequence(
 /**
  * Evaluates a candidate action sequence purely in JEPA latent space using the
  * frozen Float32Array CompiledJepaRuntime (costHead + hazardHead + valueHead +
- * KL policy prior + latent goal distance — zero @tensorflow/tfjs!).
+ * KL policy prior + action-switch smoothness + latent goal distance — zero @tensorflow/tfjs!).
  */
 function scoreSequenceInLatent(
   runtime: CompiledJepaRuntime,
@@ -168,6 +171,7 @@ function scoreSequenceInLatent(
   valueWeight: number,
   policyPriorWeight: number,
   discount: number,
+  lastExecutedAction: number | null,
   zCurr: Float32Array,
   zNext: Float32Array,
   probsBuf: Float32Array,
@@ -178,6 +182,7 @@ function scoreSequenceInLatent(
   let survival = 1;
   let maxHazard = 0;
   let sumHazard = 0;
+  let prevAction = lastExecutedAction;
   const hasPolicy = runtime.hasPolicyHead && policyPriorWeight > 0;
 
   for (let t = 0; t < seq.length; t++) {
@@ -189,13 +194,20 @@ function scoreSequenceInLatent(
       priorPenalty = -policyPriorWeight * Math.log(p);
     }
 
+    let switchPenalty = 0;
+    if (prevAction !== null && act !== prevAction) {
+      switchPenalty = t === 0 ? FIRST_STEP_SWITCH_PENALTY : INTERNAL_SWITCH_PENALTY;
+    }
+    prevAction = act;
+
     runtime.predictNextInto(zCurr, act, zNext);
     const cost = runtime.predictCost(zNext);
     const hazard = runtime.predictHazard(zNext);
     if (hazard > maxHazard) maxHazard = hazard;
     sumHazard += hazard;
 
-    totalEnergy += gamma * (survival * (cost + priorPenalty) + hazardWeight * hazard);
+    totalEnergy +=
+      gamma * (survival * (cost + priorPenalty + switchPenalty) + hazardWeight * hazard);
     survival *= Math.max(0, 1 - hazard);
     gamma *= discount;
     zCurr.set(zNext);
@@ -223,13 +235,16 @@ function scoreSequenceInLatent(
 }
 
 /**
- * Builds a structured pool of 3D candidate sequences combining:
- * 1) Greedy latent policy rollout (JEPA policyHead + predictor)
- * 2) JepaMpcPlanner's CEM winning sequence
- * 3) All 9 constant-action trajectories
- * 4) Two-segment 3D evasive / detour arcs (climb/descend/lateral then cruise)
+ * Builds a compact, symmetric 3D candidate pool (~45–55 sequences) combining:
+ * 1) Shifted temporal MPC warm-start from the previous winning sequence
+ * 2) Greedy latent policy rollout (JEPA policyHead + predictor)
+ * 3) JepaMpcPlanner's CEM winning sequence
+ * 4) All 11 constant-action trajectories
+ * 5) Symmetric 2-segment 3D detour maneuvers (every compass direction paired with
+ *    climb, descend, +90° / -90° sidestep, and hover braking)
  */
 function buildCandidateSequences(
+  warmStartSeq: number[] | null,
   policySeq: number[] | null,
   mpcBestSeq: number[],
   horizon: number,
@@ -238,6 +253,7 @@ function buildCandidateSequences(
   const seen = new Set<string>();
 
   const pushUnique = (seq: number[]) => {
+    if (seq.length !== horizon) return;
     const key = seq.join(',');
     if (!seen.has(key)) {
       seen.add(key);
@@ -245,42 +261,61 @@ function buildCandidateSequences(
     }
   };
 
+  if (warmStartSeq) pushUnique(warmStartSeq);
   if (policySeq) pushUnique(policySeq);
   pushUnique(mpcBestSeq);
 
-  // All 9 constant-action baselines
+  // All 11 constant-action baselines
   for (let a = 0; a < DRONE_NUM_ACTIONS; a++) {
     pushUnique(new Array<number>(horizon).fill(a));
   }
 
-  // Two-segment 3D evasive maneuver arcs (climb/descend/sidestep around storms & intruders)
-  const split = Math.max(1, Math.floor(horizon / 2));
-  const pairs: Array<[number, number]> = [
-    [5, 1],
-    [5, 2],
-    [5, 3],
-    [5, 4],
-    [6, 1],
-    [6, 2],
-    [3, 1],
-    [4, 1],
-    [3, 2],
-    [4, 2],
-    [1, 5],
-    [2, 5],
-    [7, 5],
-    [8, 5],
-    [5, 7],
-    [5, 8],
-  ];
-
-  for (const [a1, a2] of pairs) {
+  // Symmetric 2-segment 3D evasive / cruising arcs
+  const split = Math.max(1, Math.floor(horizon * 0.45));
+  const addTwoSeg = (a1: number, a2: number, segSplit = split) => {
     const seq = new Array<number>(horizon);
     for (let t = 0; t < horizon; t++) {
-      seq[t] = t < split ? a1 : a2;
+      seq[t] = t < segSplit ? a1 : a2;
     }
     pushUnique(seq);
+  };
+
+  // Determine the dominant compass direction suggested by policy/CEM for focused detours
+  const compassLead = (policySeq && policySeq[0] >= 1 && policySeq[0] <= 8)
+    ? policySeq[0]
+    : (mpcBestSeq[0] >= 1 && mpcBestSeq[0] <= 8 ? mpcBestSeq[0] : 4);
+
+  // Focused 3D maneuvers around the leading compass direction (climb/descend/±45°/±90°/brake)
+  const left45 = ((compassLead - 1 + 7) % 8) + 1;
+  const right45 = ((compassLead - 1 + 1) % 8) + 1;
+  const left90 = ((compassLead - 1 + 6) % 8) + 1;
+  const right90 = ((compassLead - 1 + 2) % 8) + 1;
+
+  addTwoSeg(9, compassLead);
+  addTwoSeg(compassLead, 9);
+  addTwoSeg(10, compassLead);
+  addTwoSeg(compassLead, 10);
+  addTwoSeg(left45, compassLead);
+  addTwoSeg(right45, compassLead);
+  addTwoSeg(left90, compassLead);
+  addTwoSeg(right90, compassLead);
+  addTwoSeg(compassLead, left45);
+  addTwoSeg(compassLead, right45);
+  addTwoSeg(compassLead, 0, Math.max(1, Math.floor(horizon * 0.55)));
+  addTwoSeg(9, left45);
+  addTwoSeg(9, right45);
+  addTwoSeg(10, left45);
+  addTwoSeg(10, right45);
+
+  // Symmetric cardinal/diagonal climb & sidestep pairs so MPC always sees full 360° detours
+  for (const d of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    addTwoSeg(9, d);
+    addTwoSeg(d, 9);
   }
+  addTwoSeg(10, 1);
+  addTwoSeg(10, 3);
+  addTwoSeg(10, 5);
+  addTwoSeg(10, 7);
 
   return seqs;
 }
@@ -328,6 +363,8 @@ export function createDroneJepaPilotFromBinary(
   const zNext = new Float32Array(latentDim);
   const probsBuf = new Float32Array(DRONE_NUM_ACTIONS);
 
+  let prevBestSeq: number[] | null = null;
+  let lastExecutedAction: number | null = null;
   let decisionsCount = 0;
   let totalPlanMs = 0;
   let lastPlanMs = 0;
@@ -356,11 +393,22 @@ export function createDroneJepaPilotFromBinary(
       planner.runtime.encodeInto(obs, z0);
       planner.runtime.encodeInto(goalObs, goalZ);
 
-      // 3. Roll out JEPA's latent policy prior + CEM winner + 3D detour arcs
+      // 3. Build shifted temporal warm-start from prior winning sequence
+      const warmStartSeq =
+        prevBestSeq && prevBestSeq.length === horizon
+          ? [...prevBestSeq.slice(1), prevBestSeq[prevBestSeq.length - 1]]
+          : null;
+
+      // 4. Roll out JEPA's latent policy prior + warm-start + CEM winner + symmetric 3D arcs
       const policySeq = planner.runtime.hasPolicyHead
         ? rolloutLatentPolicySequence(planner.runtime, z0, horizon, zCurr, zNext, probsBuf)
         : null;
-      const candidateSeqs = buildCandidateSequences(policySeq, planResult.bestSequence, horizon);
+      const candidateSeqs = buildCandidateSequences(
+        warmStartSeq,
+        policySeq,
+        planResult.bestSequence,
+        horizon,
+      );
 
       const scored = candidateSeqs.map((seq) => {
         const res = scoreSequenceInLatent(
@@ -373,6 +421,7 @@ export function createDroneJepaPilotFromBinary(
           valueWeight,
           policyPriorWeight,
           discount,
+          lastExecutedAction,
           zCurr,
           zNext,
           probsBuf,
@@ -388,6 +437,9 @@ export function createDroneJepaPilotFromBinary(
       scored.sort((a, b) => a.energy - b.energy);
 
       const best = scored[0];
+      prevBestSeq = best.seq;
+      lastExecutedAction = best.seq[0];
+
       const effWind = world.wind.enabled
         ? { x: world.wind.x, z: world.wind.z }
         : { x: 0, z: 0 };
@@ -487,6 +539,8 @@ export function createDroneJepaPilotFromBinary(
     },
 
     reset(): void {
+      prevBestSeq = null;
+      lastExecutedAction = null;
       planner.reset();
     },
 

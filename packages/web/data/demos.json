@@ -27,7 +27,7 @@
     "title": "Circuit Racing",
     "description": "Train and save neural drivers, race their frozen checkpoints, or take the wheel. Two licensed 3D vehicles, three laps and shared arcade physics.",
     "tech": "R3F",
-    "algos": "Imitation MLP \u00b7 DQN \u00b7 Double DQN",
+    "algos": "Imitation MLP \u00b7 DQN \u00b7 Double DQN \u00b7 JEPA",
     "accent": "#e6ee58",
     "pkg": "demo-car-circuit",
     "dir": "packages/demo-car-circuit",
