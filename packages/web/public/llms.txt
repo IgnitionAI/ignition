@@ -1,0 +1,103 @@
+# IgnitionAI
+
+> Open-source reinforcement learning framework for JavaScript and TypeScript. Train RL agents directly in the browser with TensorFlow.js (DQN, PPO, Q-Table) and deploy anywhere via ONNX. Built for Three.js, React Three Fiber, and creative JS developers.
+
+## Quickstart
+
+Install the three packages:
+
+```bash
+npm install @ignitionai/core @ignitionai/backend-tfjs @ignitionai/environments
+```
+
+Minimal CartPole training loop (7 lines):
+
+```ts
+import { IgnitionEnvTFJS } from '@ignitionai/backend-tfjs';
+import { CartPoleEnv } from '@ignitionai/environments';
+
+const env = new IgnitionEnvTFJS(new CartPoleEnv());
+
+env.train('dqn');       // Zero config. It just works.
+// env.infer();         // Switch to greedy inference after training.
+// env.setSpeed(50);    // Turbo training (50x faster).
+```
+
+## AI Agent Skills
+
+Install all 9 official Agent Skills (`SKILL.md` + runnable examples & tests for `@ignitionai/*` 0.1.0) in one command:
+
+```bash
+npx skills add IgnitionAI/ignition
+```
+
+Compatible with Claude Code, Codex, Cursor, Windsurf, Antigravity, GitHub Copilot, and any tool that supports Agent Skills. From a cloned repository, run `pnpm run skills:install` (supports `--target claude|agents|cursor|all`, `--global`, `--only`, `--list`, `--dry-run`).
+
+- [Skills guide (EN)](https://ignitionai.dev/en/docs/skills)
+- [Guide des skills (FR)](https://ignitionai.dev/fr/docs/skills)
+- [Skills index on GitHub](https://github.com/IgnitionAI/ignition/blob/main/skills/README.md)
+
+### Published Skills
+
+- [ignition-quickstart](https://github.com/IgnitionAI/ignition/blob/main/skills/ignition-quickstart/SKILL.md): Install `@ignitionai/core`, `@ignitionai/backend-tfjs`, and `@ignitionai/environments`; run the CartPole quickstart; stop the loop; and route to the next skill.
+- [ignition-create-env](https://github.com/IgnitionAI/ignition/blob/main/skills/ignition-create-env/SKILL.md): Write, validate, or wrap a custom `TrainingEnv` (discrete, box, or multidiscrete), distinguish `terminated` vs `truncated`, and call `validateTrainingEnv`.
+- [ignition-train](https://github.com/IgnitionAI/ignition/blob/main/skills/ignition-train/SKILL.md): Choose DQN, PPO, or Q-Table, configure hyperparameters, and run a bounded `train()` / `step()` / `stop()` loop.
+- [ignition-train-infer-split](https://github.com/IgnitionAI/ignition/blob/main/skills/ignition-train-infer-split/SKILL.md): Separate learning ticks from greedy `infer()` / `inferStep()` and keep React Three Fiber render loops off the training loop.
+- [ignition-reward-shaping](https://github.com/IgnitionAI/ignition/blob/main/skills/ignition-reward-shaping/SKILL.md): Design and verify dense or potential-based reward wrappers without altering physics or hiding the true task.
+- [ignition-debug-training](https://github.com/IgnitionAI/ignition/blob/main/skills/ignition-debug-training/SKILL.md): Diagnose flat reward, NaN values, instability, unscaled observations, tensor leaks, or mis-selected TF.js backends.
+- [ignition-evaluate](https://github.com/IgnitionAI/ignition/blob/main/skills/ignition-evaluate/SKILL.md): Evaluate a frozen policy across held-out seeds and multiple episodes against a random baseline and declared compute budget.
+- [ignition-save-load](https://github.com/IgnitionAI/ignition/blob/main/skills/ignition-save-load/SKILL.md): Save, version, and reload DQN, PPO, and Q-Table agents using LocalStorage, IndexedDB, download, or Hugging Face Hub providers.
+- [ignition-export-onnx](https://github.com/IgnitionAI/ignition/blob/main/skills/ignition-export-onnx/SKILL.md): Export a trained TF.js policy to ONNX and serve it with `OnnxAgent` in Node, browser, or Unity Sentis.
+
+## Documentation
+
+### English
+
+- [Introduction](https://ignitionai.dev/en/docs)
+- [Quickstart](https://ignitionai.dev/en/docs/quickstart)
+- [AI Agent Skills](https://ignitionai.dev/en/docs/skills)
+- [Algorithms (DQN, PPO, Q-Table)](https://ignitionai.dev/en/docs/algorithms)
+- [How it works](https://ignitionai.dev/en/docs/how-it-works)
+- [React Three Fiber](https://ignitionai.dev/en/docs/r3f)
+- [Tutorials](https://ignitionai.dev/en/docs/tutorials)
+- [Demo catalogue](https://ignitionai.dev/en/docs/demos)
+- [Troubleshooting](https://ignitionai.dev/en/docs/troubleshooting)
+
+### Français
+
+- [Introduction](https://ignitionai.dev/fr/docs)
+- [Démarrage rapide](https://ignitionai.dev/fr/docs/quickstart)
+- [Skills Agents IA](https://ignitionai.dev/fr/docs/skills)
+- [Algorithmes (DQN, PPO, Q-Table)](https://ignitionai.dev/fr/docs/algorithms)
+- [Comment ça marche](https://ignitionai.dev/fr/docs/how-it-works)
+- [React Three Fiber](https://ignitionai.dev/fr/docs/r3f)
+- [Tutoriels](https://ignitionai.dev/fr/docs/tutorials)
+- [Catalogue de démos](https://ignitionai.dev/fr/docs/demos)
+- [Dépannage](https://ignitionai.dev/fr/docs/troubleshooting)
+
+## Packages
+
+- `ignitionai`: Umbrella package re-exporting all IgnitionAI modules.
+- `@ignitionai/core`: `IgnitionEnv`, `TrainingEnv` interface, validation, and shared types.
+- `@ignitionai/backend-tfjs`: `IgnitionEnvTFJS`, `DQNAgent`, `PPOAgent`, `QTableAgent`, and defaults.
+- `@ignitionai/backend-onnx`: `OnnxAgent`, TF.js to ONNX exporter, and universal session helpers.
+- `@ignitionai/storage`: `HuggingFaceProvider` and browser/remote checkpoint persistence.
+- `@ignitionai/environments`: Ready-made `GridWorldEnv`, `CartPoleEnv`, and `MountainCarEnv`.
+
+## Live Demos
+
+Browse the full catalogue at https://ignitionai.dev/en/docs/demos:
+
+- [GridWorld](https://ignitionai.dev/demos/gridworld/)
+- [CartPole](https://ignitionai.dev/demos/cartpole/)
+- [MountainCar](https://ignitionai.dev/demos/mountaincar/)
+- [CartPole 3D](https://ignitionai.dev/demos/cartpole-3d/)
+- [Car Circuit](https://ignitionai.dev/demos/car-circuit/)
+- [Drone Navigation](https://ignitionai.dev/demos/drone-navigation/)
+- [Ball Thrust](https://ignitionai.dev/demos/ball-thrust/)
+
+## Links
+
+- GitHub: https://github.com/IgnitionAI/ignition
+- Website: https://ignitionai.dev
+- License: MIT

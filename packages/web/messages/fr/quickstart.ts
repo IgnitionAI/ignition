@@ -10,4 +10,6 @@ export const quickstart = {
     after: ', et le framework fait le reste.',
   },
   caption: 'C’est tout. L’agent apprend. Le pendule reste en équilibre.',
+  copy: 'Copier',
+  copied: 'Copié',
 } satisfies typeof QuickstartMessages

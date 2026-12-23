@@ -1,0 +1,123 @@
+export const skills = {
+  eyebrow: 'AI Agent Skills',
+  title: 'Built for AI coding agents',
+  description:
+    'Install 9 official SKILL.md guides so your AI assistant uses the exact IgnitionAI API, separates training from inference, and measures results across seeds.',
+  commandLabel: 'Install everywhere (no clone required)',
+  copy: 'Copy',
+  copied: 'Copied',
+  worksWith:
+    'Works with Claude Code, Codex, Cursor, Windsurf, Antigravity, GitHub Copilot, and any Agent Skills tool.',
+  showcaseTitle: '3D Environment × Claude · Gemini · Codex',
+  showcasePlay: 'Play',
+  showcasePause: 'Pause',
+  showcasePlayAria: 'Play skills showcase video',
+  showcasePauseAria: 'Pause skills showcase video',
+  showcaseCaptionBefore: 'Claude, Gemini, and Codex running IgnitionAI skills (',
+  showcaseCaptionAfter: ') live on a 3D RL drone environment.',
+  showcaseCaptionSkills: [
+    'ignition-create-env',
+    'ignition-train',
+    'ignition-evaluate',
+    'ignition-export-onnx',
+  ],
+  installTabsAria: 'Skill installation methods',
+  installModes: [
+    {
+      id: 'npx',
+      label: 'npx skills add',
+      prefix: '$',
+      command: 'npx skills add IgnitionAI/ignition',
+      hint: 'Installs all 9 skills globally or per project with no clone required.',
+    },
+    {
+      id: 'local',
+      label: 'Local clone',
+      prefix: '$',
+      command: 'pnpm run skills:install -- --target all',
+      hint: 'From a cloned repo. Supports --target claude|agents|cursor|all and --dry-run.',
+    },
+    {
+      id: 'llms',
+      label: 'llms.txt',
+      prefix: 'URL',
+      command: 'https://ignitionai.dev/llms.txt',
+      hint: 'Give any LLM chat or agent the full API summary and skills index in one URL.',
+    },
+  ],
+  filterAria: 'Filter skills by workflow stage',
+  filterAll: 'All (9)',
+  stages: [
+    {
+      id: 'setup',
+      number: '01',
+      label: 'Setup & Env',
+      summary: 'Install packages, validate custom worlds, and shape rewards cleanly.',
+      skillIds: ['ignition-quickstart', 'ignition-create-env', 'ignition-reward-shaping'],
+    },
+    {
+      id: 'train',
+      number: '02',
+      label: 'Train & Debug',
+      summary: 'Pick the right algorithm, protect render loops, and fix unstable runs.',
+      skillIds: ['ignition-train', 'ignition-train-infer-split', 'ignition-debug-training'],
+    },
+    {
+      id: 'deploy',
+      number: '03',
+      label: 'Eval & Deploy',
+      summary: 'Benchmark across seeds, save checkpoints, and export to ONNX.',
+      skillIds: ['ignition-evaluate', 'ignition-save-load', 'ignition-export-onnx'],
+    },
+  ],
+  readGuide: 'Read the full skills guide',
+  llmsTxt: 'Open llms.txt',
+  githubFolder: 'Browse on GitHub',
+  items: [
+    {
+      id: 'ignition-quickstart',
+      label: 'Quickstart & Router',
+      summary: 'Install packages, run CartPole, stop the loop, and route to the next skill.',
+    },
+    {
+      id: 'ignition-create-env',
+      label: 'Custom TrainingEnv',
+      summary: 'Write & validate discrete, box, or multidiscrete envs with terminated/truncated.',
+    },
+    {
+      id: 'ignition-train',
+      label: 'Train (DQN / PPO / Q-Table)',
+      summary: 'Pick the right algorithm, override defaults safely, and bound training runs.',
+    },
+    {
+      id: 'ignition-train-infer-split',
+      label: 'Train / Infer Split',
+      summary: 'Keep greedy inference separate and keep React Three Fiber renders unblocked.',
+    },
+    {
+      id: 'ignition-reward-shaping',
+      label: 'Reward Shaping',
+      summary: 'Wrap rewards without altering physics or hiding true task completion.',
+    },
+    {
+      id: 'ignition-debug-training',
+      label: 'Debug Training',
+      summary: 'Diagnose flat rewards, NaN values, unscaled observations, and tensor leaks.',
+    },
+    {
+      id: 'ignition-evaluate',
+      label: 'Evaluate Across Seeds',
+      summary: 'Benchmark a frozen policy on held-out seeds against a random baseline.',
+    },
+    {
+      id: 'ignition-save-load',
+      label: 'Save & Load Models',
+      summary: 'Version and restore checkpoints via LocalStorage, IndexedDB, or Hugging Face.',
+    },
+    {
+      id: 'ignition-export-onnx',
+      label: 'Export to ONNX',
+      summary: 'Convert a TF.js policy to .onnx and serve it with OnnxAgent or Unity Sentis.',
+    },
+  ],
+}

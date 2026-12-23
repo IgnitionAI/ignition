@@ -9,4 +9,6 @@ export const quickstart = {
     after: ', and the framework does the rest.',
   },
   caption: "That's it. The agent learns. The pole stays up.",
+  copy: 'Copy',
+  copied: 'Copied',
 }

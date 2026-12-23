@@ -99,8 +99,9 @@ export default function Playground({ t }: { t: typeof PlaygroundMessages }) {
             {/* Controls */}
             <div className="flex flex-wrap items-center gap-4 mb-6">
               <div className="flex items-center gap-2">
-                <label className="text-sm text-slate-400">{t.labels.algorithm}</label>
+                <label htmlFor="playground-algo" className="text-sm text-slate-400">{t.labels.algorithm}</label>
                 <select
+                  id="playground-algo"
                   value={algorithm}
                   onChange={e => setAlgorithm(e.target.value as 'dqn' | 'ppo')}
                   disabled={isTraining}
@@ -112,8 +113,9 @@ export default function Playground({ t }: { t: typeof PlaygroundMessages }) {
               </div>
 
               <div className="flex items-center gap-2">
-                <label className="text-sm text-slate-400">{t.labels.speed}</label>
+                <label htmlFor="playground-speed" className="text-sm text-slate-400">{t.labels.speed}</label>
                 <input
+                  id="playground-speed"
                   type="range"
                   min={1}
                   max={50}
@@ -121,13 +123,14 @@ export default function Playground({ t }: { t: typeof PlaygroundMessages }) {
                   onChange={e => setSpeed(Number(e.target.value))}
                   className="w-24 accent-indigo-500"
                 />
-                <span className="text-xs text-slate-500 w-8">{speed}x</span>
+                <span className="text-xs text-slate-400 w-8">{speed}x</span>
               </div>
 
               <div className="flex-1" />
 
               {!isTraining ? (
                 <button
+                  type="button"
                   onClick={startTraining}
                   className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-lg transition-colors"
                 >
@@ -135,6 +138,7 @@ export default function Playground({ t }: { t: typeof PlaygroundMessages }) {
                 </button>
               ) : (
                 <button
+                  type="button"
                   onClick={stopTraining}
                   className="px-4 py-2 bg-red-600/80 hover:bg-red-500 text-white text-sm font-medium rounded-lg transition-colors"
                 >
@@ -144,10 +148,10 @@ export default function Playground({ t }: { t: typeof PlaygroundMessages }) {
             </div>
 
             {/* Status */}
-            <div className="flex items-center gap-2 mb-4">
-              <div className={`w-2 h-2 rounded-full ${isTraining ? 'bg-green-400 animate-pulse' : 'bg-slate-600'}`} />
+            <div className="flex items-center gap-2 mb-4" aria-live="polite">
+              <div className={`w-2 h-2 rounded-full ${isTraining ? 'bg-green-400 animate-pulse motion-reduce:animate-none' : 'bg-slate-600'}`} />
               <span className="text-sm text-slate-400">{status}</span>
-              <span className="text-xs text-slate-500 ml-2">
+              <span className="text-xs text-slate-400 ml-2">
                 {episodes.length > 0 ? t.episodes.replace('{count}', String(episodes.length)) : ''}
               </span>
             </div>
@@ -155,7 +159,7 @@ export default function Playground({ t }: { t: typeof PlaygroundMessages }) {
             {/* Reward Chart */}
             <div className="relative h-64 bg-slate-950/50 rounded-lg border border-slate-800 overflow-hidden">
               {episodes.length === 0 ? (
-                <div className="absolute inset-0 flex items-center justify-center text-slate-600 text-sm">
+                <div className="absolute inset-0 flex items-center justify-center text-slate-400 text-sm">
                   {t.emptyChart}
                 </div>
               ) : (
@@ -183,11 +187,11 @@ export default function Playground({ t }: { t: typeof PlaygroundMessages }) {
                 </svg>
               )}
 
-              <div className="absolute bottom-2 left-2 text-[10px] text-slate-600">{t.axes.episode.replace('{count}', '0')}</div>
-              <div className="absolute bottom-2 right-2 text-[10px] text-slate-600">
+              <div className="absolute bottom-2 left-2 text-[10px] text-slate-400">{t.axes.episode.replace('{count}', '0')}</div>
+              <div className="absolute bottom-2 right-2 text-[10px] text-slate-400">
                 {t.axes.episode.replace('{count}', String(maxEpisodes))}
               </div>
-              <div className="absolute top-2 left-2 text-[10px] text-slate-600">
+              <div className="absolute top-2 left-2 text-[10px] text-slate-400">
                 {t.axes.reward.replace('{count}', String(Math.round(maxReward)))}
               </div>
             </div>
@@ -197,19 +201,19 @@ export default function Playground({ t }: { t: typeof PlaygroundMessages }) {
               <div className="mt-4 grid grid-cols-3 gap-4 text-center">
                 <div className="bg-slate-800/50 rounded-lg p-3">
                   <div className="text-2xl font-bold text-slate-200">{episodes.length}</div>
-                  <div className="text-xs text-slate-500">{t.stats.episodes}</div>
+                  <div className="text-xs text-slate-400">{t.stats.episodes}</div>
                 </div>
                 <div className="bg-slate-800/50 rounded-lg p-3">
                   <div className="text-2xl font-bold text-indigo-400">
                     {episodes[episodes.length - 1].reward.toFixed(1)}
                   </div>
-                  <div className="text-xs text-slate-500">{t.stats.latestReward}</div>
+                  <div className="text-xs text-slate-400">{t.stats.latestReward}</div>
                 </div>
                 <div className="bg-slate-800/50 rounded-lg p-3">
                   <div className="text-2xl font-bold text-emerald-400">
                     {Math.max(...episodes.map(e => e.reward)).toFixed(1)}
                   </div>
-                  <div className="text-xs text-slate-500">{t.stats.bestReward}</div>
+                  <div className="text-xs text-slate-400">{t.stats.bestReward}</div>
                 </div>
               </div>
             )}

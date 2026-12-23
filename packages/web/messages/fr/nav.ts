@@ -5,6 +5,7 @@ export const nav = {
   features: 'Fonctionnalités',
   demos: 'Démos',
   docs: 'Docs',
+  skills: 'Skills IA',
   blog: 'Blog',
   npm: 'npm',
   starGithub: 'Star on GitHub',
